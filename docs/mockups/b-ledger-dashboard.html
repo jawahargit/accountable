@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup B, Ledger: Dashboard</title>
+<link rel="stylesheet" href="b-ledger.css">
+<script src="data.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="topbar"></header>
+  <div class="title"><h1>Dashboard</h1><p id="today"></p><span class="serif">The numbers, plainly.</span></div>
+
+  <section class="panel gap hero">
+    <div class="big" id="big"></div>
+    <div><h2>Revenue won by month</h2><div class="sub">Last 12 months, including December so far</div><div id="line"></div></div>
+  </section>
+
+  <section class="panel gap">
+    <div class="phead"><div><h2>Open pipeline</h2><div class="sub" style="color:#52707C;font-size:13px">Value in each stage, left to right</div></div><div class="tots" id="tots"></div></div>
+    <div class="seg" id="seg"></div>
+    <div class="stagegrid" id="sg"></div>
+  </section>
+
+  <section class="row3">
+    <div class="panel"><h2>Deals won by month</h2><div class="sub">Last 12 months</div><div id="bars" style="margin-top:12px"></div></div>
+    <div class="panel"><h2>Follow-ups</h2><div class="sub">3 overdue, 3 in the next 14 days</div><div class="list" id="fu"></div></div>
+    <div class="panel"><h2>Recent activity</h2><div class="sub">Across all deals and contacts</div><div class="list" id="act"></div></div>
+  </section>
+</div>
+<script>
+const M = MOCK, K = M.kpis;
+topbar.innerHTML = `<div class="word"><i></i>Accountable</div><nav class="tabs">` +
+  [["dashboard", "Dashboard", 1], ["pipeline", "Pipeline"], ["deals", "Deals"], ["contacts", "Contacts"], ["organizations", "Organizations"]]
+    .map(([k, n, on]) => `<a class="${on ? "on" : ""}" href="#">${icon(k, 16)}${n}</a>`).join("") +
+  `</nav><div class="search">${icon("search", 16)}Search deals, contacts…</div><button class="btn">${icon("plus", 16)}Add deal</button>`;
+today.textContent = M.today;
+
+big.innerHTML = `<span>Revenue won, last 12 months</span><b>${fmt.money(K.revenueWon)}</b>
+  <dl><div><dt>Deals won</dt><dd>${K.dealsWon}</dd></div><div><dt>Win rate</dt><dd>${K.winRate}%</dd></div><div><dt>Expected revenue</dt><dd>${fmt.money(K.expected)}</dd></div></dl>`;
+line.innerHTML = lineChart(M.revenueWon, { id: "b", w: 900, h: 260, color: "#06D6A0", stroke: "#047E5E", ink: "#073B4C", muted: "#52707C", grid: "#EDF1F2" });
+
+const open = M.stages.slice(0, 4).map((s) => ({ ...s, v: fmt.sum(M.deals[s.key]), n: M.deals[s.key].length }));
+tots.innerHTML = `<div class="tot">Total value<b>${fmt.money(K.openPipeline)}</b></div><div class="tot">Expected revenue<b>${fmt.money(K.expected)}</b></div>`;
+seg.innerHTML = open.map((s) => `<i class="${s.key === "negotiation" ? "dark" : ""}" style="flex:${s.v};background:${STAGE_COLOR[s.key]}">${s.name} · ${fmt.short(s.v)}</i>`).join("");
+sg.innerHTML = open.map((s) => `<div><div class="n"><i style="background:${STAGE_COLOR[s.key]}"></i>${s.name}</div><div class="v">${fmt.money(s.v)}</div>
+  <div class="m">${s.n} deals · ${fmt.money(Math.round(s.v * s.prob / 100))} expected at ${s.prob}%</div></div>`).join("");
+
+bars.innerHTML = barChart(M.dealsWon, { w: 380, h: 250, color: "#FFC145", dim: "#FFE3A8", muted: "#52707C", grid: "#EDF1F2", r: 6 });
+fu.innerHTML = M.followUps.map((f) => `<div class="item"><i class="box ${f.overdue ? "late" : ""}"></i><div><div class="t">${f.text}</div><div class="r">${f.rel}</div></div><span class="pill ${f.overdue ? "late" : ""}">${f.overdue ? f.ago : f.date}</span></div>`).join("");
+act.innerHTML = M.activity.map((a) => `<div class="item"><i class="dot ${a.type === "stage" ? "stage" : ""}"></i><div><div class="t">${a.text}</div><div class="r">${a.rel}</div></div><span class="when">${a.when.replace("Today, ", "").replace("Yesterday, ", "Yest ")}</span></div>`).join("");
+</script>
+</body>
+</html>

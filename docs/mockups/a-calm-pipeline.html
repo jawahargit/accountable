@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup A, Calm: Pipeline</title>
+<link rel="stylesheet" href="a-calm.css">
+<script src="data.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main>
+    <div class="head">
+      <div><h1>Pipeline</h1><p>Drag a card to change its stage or its place in the column.</p></div>
+      <div class="figs" id="figs"></div>
+    </div>
+    <section class="board" id="board"></section>
+  </main>
+</div>
+<script>
+const M = MOCK, K = M.kpis;
+side.innerHTML = `<div class="brand"><b><i></i>Accountable</b><em>Know where every deal stands</em></div><nav class="nav">` +
+  [["dashboard", "Dashboard"], ["pipeline", "Pipeline", 1], ["deals", "Deals"], ["contacts", "Contacts"], ["organizations", "Organizations"]]
+    .map(([k, n, on]) => `<a class="${on ? "on" : ""}" href="#">${icon(k)}${n}</a>`).join("") + "</nav>";
+figs.innerHTML = `<div><span>Open pipeline</span><b>${fmt.money(K.openPipeline)}</b></div><div><span>Expected revenue</span><b>${fmt.money(K.expected)}</b></div><button class="btn primary">${icon("plus", 16)}Add deal</button>`;
+
+board.innerHTML = M.stages.map((s) => {
+  const rows = M.deals[s.key], v = fmt.sum(rows), closedCol = s.key === "won" || s.key === "lost";
+  let cards = rows.map((d, i) => {
+    const drag = s.key === "proposal" && i === 1;
+    return `<div class="card ${drag ? "drag" : ""}"><div class="dn">${d[0]}</div><div class="org">${d[1]}</div>
+      <div class="row"><span class="val">${fmt.money(d[2])}</span><span>${s.prob}%</span></div>
+      <div class="row" style="margin-top:6px"><span class="${d[4] ? "late-d" : ""}">${d[3]}</span>${d[4] ? '<span class="badge late">Late</span>' : ""}</div></div>` +
+      (s.key === "negotiation" && i === 0 ? '<div class="drop"></div>' : "");
+  }).join("");
+  return `<div class="col ${closedCol ? "closed-col" : ""}"><header><div class="n"><i class="dot" style="background:${STAGE_COLOR[s.key]}"></i>${s.name}<span class="c">${rows.length}</span></div>
+    <div class="v">${fmt.money(v)}</div><div class="e">${closedCol ? "Last 90 days" : fmt.money(Math.round(v * s.prob / 100)) + " expected"}</div></header>
+    <div class="cards">${cards}</div>${closedCol ? '<div class="more">See all in Deals</div>' : `<div class="add">${icon("plus", 14)}Add deal</div>`}</div>`;
+}).join("");
+</script>
+</body>
+</html>

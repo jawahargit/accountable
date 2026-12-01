@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup C, Midnight: Pipeline</title>
+<link rel="stylesheet" href="c-midnight.css">
+<script src="data.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main>
+    <div class="head">
+      <div><h1>Pipeline</h1><p>Drag a card to change its stage or its place in the column.</p></div>
+      <div class="figs" id="figs"></div>
+    </div>
+    <section class="board" id="board"></section>
+  </main>
+</div>
+<script>
+const M = MOCK, K = M.kpis;
+side.innerHTML = `<div class="word">Accountable<span>.</span></div><nav class="nav">` +
+  [["dashboard", "Dashboard"], ["pipeline", "Pipeline", 1], ["deals", "Deals"], ["contacts", "Contacts"], ["organizations", "Organizations"]]
+    .map(([k, n, on]) => `<a class="${on ? "on" : ""}" href="#">${icon(k)}${n}</a>`).join("") +
+  `</nav><div class="foot">Expected revenue, open deals<b>${fmt.money(K.expected)}</b></div>`;
+figs.innerHTML = `<div class="fig"><span>Open pipeline</span><b>${fmt.money(K.openPipeline)}</b></div><div class="fig"><span>Expected revenue</span><b>${fmt.money(K.expected)}</b></div>`;
+
+const probDot = (p, c) => { const r = 6, C = 2 * Math.PI * r; return `<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="${r}" fill="none" stroke="#E3EAEC" stroke-width="3"/><circle cx="8" cy="8" r="${r}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="${C * p / 100} ${C}" transform="rotate(-90 8 8)"/></svg>`; };
+board.innerHTML = M.stages.map((s) => {
+  const rows = M.deals[s.key], v = fmt.sum(rows), closedCol = s.key === "won" || s.key === "lost";
+  const dark = s.key === "won" || s.key === "negotiation";
+  const cards = rows.map((d, i) => {
+    const drag = s.key === "new" && i === 0;
+    return (s.key === "qualified" && i === 1 ? '<div class="slot"></div>' : "") +
+      `<div class="card ${drag ? "drag" : ""}"><div class="val">${fmt.money(d[2])}</div><div class="dn">${d[0]}</div><div class="org">${d[1]}</div>
+      <div class="ft"><span class="${d[4] ? "late" : ""}">${d[4] ? icon("clock", 12) + "Late, " : ""}${d[3].replace(" 2026", "").replace(" 2027", " '27")}</span><span class="prob">${probDot(s.prob, STAGE_COLOR[s.key] === "#A3B4BA" ? "#A3B4BA" : STAGE_TEXT[s.key])}${s.prob}%</span></div></div>`;
+  }).join("");
+  return `<div class="col"><header class="${dark ? "dark" : ""}" style="background:${s.key === "negotiation" ? "#0F789B" : STAGE_COLOR[s.key]}"><div class="n">${s.name}<span>${rows.length}</span></div>
+    <div class="v">${fmt.money(v)}</div><div class="e">${closedCol ? "Last 90 days" : fmt.money(Math.round(v * s.prob / 100)) + " expected"}</div></header>
+    <div class="cards">${cards}</div>${closedCol ? '<div class="more">See all in Deals</div>' : `<div class="add">+ Add deal</div>`}</div>`;
+}).join("");
+</script>
+</body>
+</html>

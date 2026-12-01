@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup C, Midnight: Dashboard</title>
+<link rel="stylesheet" href="c-midnight.css">
+<script src="data.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main>
+    <div class="head">
+      <div><h1 class="greet">Good morning.</h1><p id="today"></p></div>
+      <div class="actions"><button class="btn second" id="b1"></button><button class="btn primary" id="b2"></button></div>
+    </div>
+
+    <section class="tiles" id="tiles"></section>
+
+    <section class="grid2">
+      <div class="panel"><h2>Revenue won by month <small>Last 12 months</small></h2><div id="line" style="margin-top:10px"></div></div>
+      <div class="panel"><h2>Pipeline funnel <small>Open deals by stage</small></h2><div id="funnel" style="margin-top:12px"></div><div class="legend" id="legend"></div></div>
+    </section>
+
+    <section class="grid3">
+      <div class="panel"><h2>Deals won by month <small>Last 12 months</small></h2><div id="bars" style="margin-top:12px"></div></div>
+      <div class="panel"><h2>Follow-ups <small>3 overdue</small></h2><div class="list" id="fu"></div></div>
+      <div class="panel"><h2>Recent activity</h2><div class="list" id="act"></div></div>
+    </section>
+  </main>
+</div>
+<script>
+const M = MOCK, K = M.kpis;
+side.innerHTML = `<div class="word">Accountable<span>.</span></div><nav class="nav">` +
+  [["dashboard", "Dashboard", 1], ["pipeline", "Pipeline"], ["deals", "Deals"], ["contacts", "Contacts"], ["organizations", "Organizations"]]
+    .map(([k, n, on]) => `<a class="${on ? "on" : ""}" href="#">${icon(k)}${n}</a>`).join("") +
+  `</nav><div class="foot">Expected revenue, open deals<b>${fmt.money(K.expected)}</b></div>`;
+today.textContent = M.today + ". 3 follow-ups are overdue and 4 deals are running late.";
+b1.innerHTML = icon("note", 16) + "Log activity";
+b2.innerHTML = icon("plus", 16) + "Add deal";
+
+const ring = (pct) => { const r = 30, c = 2 * Math.PI * r; return `<svg class="ring" width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="none" stroke="#EDF1F2" stroke-width="9"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="#06D6A0" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}" transform="rotate(-90 38 38)"/></svg>`; };
+tiles.innerHTML =
+  `<div class="tile sea"><div class="l">Revenue won, last 12 months</div><div class="f">${fmt.money(K.revenueWon)}</div><div class="s">${K.dealsWon} deals won</div></div>` +
+  `<div class="tile mari"><div class="l">Open pipeline</div><div class="f">${fmt.short(K.openPipeline)}</div><div class="s">${K.openDeals} open deals</div></div>` +
+  `<div class="tile coral"><div class="l">Expected revenue</div><div class="f">${fmt.short(K.expected)}</div><div class="s">Value times probability</div></div>` +
+  `<div class="tile white"><div class="l">Win rate</div><div class="f">${K.winRate}%</div><div class="s">${K.dealsWon} won, ${K.lost12} lost</div>${ring(K.winRate)}</div>`;
+
+line.innerHTML = lineChart(M.revenueWon, { id: "c", w: 720, h: 270, color: "#06D6A0", stroke: "#073B4C", ink: "#073B4C", muted: "#52707C", grid: "#EDF1F2" });
+
+// A tapering funnel: band width follows the value in that stage and the stages after it, never narrower than half the panel so labels fit.
+const open = M.stages.slice(0, 4).map((s) => ({ ...s, v: fmt.sum(M.deals[s.key]), n: M.deals[s.key].length }));
+const cum = open.map((_, i) => open.slice(i).reduce((t, s) => t + s.v, 0));
+const W = 420, bandH = 58, gap = 6, maxW = W;
+let f = `<svg viewBox="0 0 ${W} ${open.length * (bandH + gap)}" width="100%" role="img" aria-label="Pipeline funnel">`;
+open.forEach((s, i) => {
+  const sc = (r) => (0.5 + 0.5 * r) * maxW; const w1 = sc(cum[i] / cum[0]), w2 = i < open.length - 1 ? sc(cum[i + 1] / cum[0]) : w1 * 0.88;
+  const y = i * (bandH + gap), x1 = (W - w1) / 2, x2 = (W - w2) / 2;
+  const dark = s.key === "negotiation";
+  f += `<polygon points="${x1},${y} ${x1 + w1},${y} ${x2 + w2},${y + bandH} ${x2},${y + bandH}" fill="${STAGE_COLOR[s.key]}" rx="6"/>`;
+  f += `<text x="${W / 2}" y="${y + 25}" text-anchor="middle" font-family="Instrument Sans" font-weight="700" font-size="14" fill="${dark ? "#fff" : "#073B4C"}">${s.name} · ${fmt.money(s.v)}</text>`;
+  f += `<text x="${W / 2}" y="${y + 43}" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="${dark ? "#fff" : "#073B4C"}">${s.n} deals · ${fmt.short(Math.round(s.v * s.prob / 100))} expected</text>`;
+});
+funnel.innerHTML = f + "</svg>";
+legend.innerHTML = `<span>Won, 12 months <b>${K.dealsWon}</b></span><span>Lost, 12 months <b>${K.lost12}</b></span><span>Late <b>4</b></span>`;
+
+bars.innerHTML = barChart(M.dealsWon, { w: 380, h: 220, color: "#073B4C", dim: "#A3B4BA", muted: "#52707C", grid: "#EDF1F2", r: 8 });
+fu.innerHTML = M.followUps.slice(0, 5).map((x) => `<div class="item ${x.overdue ? "late" : ""}"><i class="box"></i><div><div class="t">${x.text}</div><div class="r">${x.rel}</div></div><span class="d">${x.overdue ? x.ago.replace(" overdue", "") : x.date}</span></div>`).join("");
+act.innerHTML = M.activity.slice(0, 5).map((a) => `<div class="item"><span class="ico ${a.type === "stage" ? "stage" : ""}">${icon(a.type, 14)}</span><div><div class="t">${a.text}</div><div class="r">${a.rel} · ${a.when}</div></div><span></span></div>`).join("");
+</script>
+</body>
+</html>

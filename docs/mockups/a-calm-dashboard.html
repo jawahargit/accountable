@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup A, Calm: Dashboard</title>
+<link rel="stylesheet" href="a-calm.css">
+<script src="data.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main>
+    <div class="head">
+      <div><h1>Dashboard</h1><p id="today"></p></div>
+      <div class="actions"><button class="btn second" id="b1"></button><button class="btn primary" id="b2"></button></div>
+    </div>
+
+    <section class="tiles" id="tiles"></section>
+
+    <section class="grid2">
+      <div class="panel"><h2>Revenue won by month <small>Last 12 months</small></h2><div class="chart" id="line"></div></div>
+      <div class="panel"><h2>Deals won by month <small>Last 12 months</small></h2><div class="chart" id="bars"></div></div>
+    </section>
+
+    <section class="grid3">
+      <div class="panel"><h2>Pipeline by stage <small>Open deals</small></h2><div class="funnel" id="funnel"></div><div class="closed" id="closed"></div></div>
+      <div class="panel"><h2>Follow-ups <small>Overdue and next 14 days</small></h2><div class="list" id="fu"></div></div>
+      <div class="panel"><h2>Recent activity</h2><div class="list" id="act"></div></div>
+    </section>
+  </main>
+</div>
+<script>
+const M = MOCK, K = M.kpis;
+side.innerHTML = `<div class="brand"><b><i></i>Accountable</b><em>Know where every deal stands</em></div><nav class="nav">` +
+  [["dashboard", "Dashboard", 1], ["pipeline", "Pipeline"], ["deals", "Deals"], ["contacts", "Contacts"], ["organizations", "Organizations"]]
+    .map(([k, n, on]) => `<a class="${on ? "on" : ""}" href="#">${icon(k)}${n}</a>`).join("") + "</nav>";
+today.textContent = M.today + ". Here is how sales are going.";
+b1.innerHTML = icon("note", 16) + "Log activity";
+b2.innerHTML = icon("plus", 16) + "Add deal";
+
+tiles.innerHTML = [
+  ["Revenue won", fmt.short(K.revenueWon), "Last 12 months"],
+  ["Deals won", K.dealsWon, "Last 12 months"],
+  ["Open pipeline", fmt.short(K.openPipeline), `${K.openDeals} open deals`],
+  ["Expected revenue", fmt.short(K.expected), "Value times probability"],
+  ["Win rate", K.winRate + "%", `${K.dealsWon} won, ${K.lost12} lost`],
+].map(([l, f, n]) => `<div class="panel tile"><div class="label">${l}</div><div class="fig">${f}</div><div class="note">${n}</div></div>`).join("");
+
+line.innerHTML = lineChart(M.revenueWon, { id: "a", w: 760, h: 250, color: "#06D6A0", stroke: "#047E5E", ink: "#073B4C", muted: "#52707C", grid: "#EDF1F2" });
+bars.innerHTML = barChart(M.dealsWon, { w: 360, h: 250, color: "#FFC145", dim: "#FFE3A8", muted: "#52707C", grid: "#EDF1F2" });
+
+const open = M.stages.slice(0, 4).map((s) => ({ ...s, v: fmt.sum(M.deals[s.key]), n: M.deals[s.key].length }));
+const maxV = Math.max(...open.map((s) => s.v));
+funnel.innerHTML = open.map((s) => `<div class="frow"><div class="top"><span><i class="dot" style="background:${STAGE_COLOR[s.key]}"></i>${s.name}</span><span class="mono">${fmt.money(s.v)}</span></div>
+  <div class="bar"><i style="width:${(s.v / maxV) * 100}%;background:${STAGE_COLOR[s.key]}"></i></div>
+  <div class="meta">${s.n} deals · ${fmt.money(Math.round(s.v * s.prob / 100))} expected at ${s.prob}%</div></div>`).join("");
+closed.innerHTML = `<span><b>${K.dealsWon} won</b> · ${fmt.short(K.revenueWon)}</span><span><b>${K.lost12} lost</b> · last 12 months</span>`;
+
+let h = `<div class="section-label late">Overdue</div>`;
+M.followUps.forEach((f, i) => {
+  if (i === 3) h += `<div class="section-label">Coming up</div>`;
+  h += `<div class="item"><i class="box ${f.overdue ? "late" : ""}"></i><div><div class="t">${f.text}</div><div class="r">${f.rel}</div></div><div class="d ${f.overdue ? "late" : ""}">${f.date}<br>${f.ago}</div></div>`;
+});
+fu.innerHTML = h;
+act.innerHTML = M.activity.map((a) => `<div class="item"><span class="ico ${a.type === "stage" ? "stage" : ""}">${icon(a.type, 15)}</span><div><div class="t">${a.text}</div><div class="r">${a.rel} · ${a.when}</div></div></div>`).join("");
+</script>
+</body>
+</html>

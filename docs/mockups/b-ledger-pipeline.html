@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup B, Ledger: Pipeline</title>
+<link rel="stylesheet" href="b-ledger.css">
+<script src="data.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="topbar"></header>
+  <section class="panel gap">
+    <div class="phead"><div><h2 style="font-size:28px">Pipeline</h2><div style="color:#52707C">Drag a card to change its stage or its place in the column.</div></div><div class="tots" id="tots"></div></div>
+    <div class="seg" id="seg" style="height:12px;margin-bottom:0"></div>
+  </section>
+  <section class="board" id="board"></section>
+</div>
+<script>
+const M = MOCK, K = M.kpis;
+topbar.innerHTML = `<div class="word"><i></i>Accountable</div><nav class="tabs">` +
+  [["dashboard", "Dashboard"], ["pipeline", "Pipeline", 1], ["deals", "Deals"], ["contacts", "Contacts"], ["organizations", "Organizations"]]
+    .map(([k, n, on]) => `<a class="${on ? "on" : ""}" href="#">${icon(k, 16)}${n}</a>`).join("") +
+  `</nav><div class="search">${icon("search", 16)}Search deals, contacts…</div><button class="btn">${icon("plus", 16)}Add deal</button>`;
+tots.innerHTML = `<div class="tot">Open pipeline<b>${fmt.money(K.openPipeline)}</b></div><div class="tot">Expected revenue<b>${fmt.money(K.expected)}</b></div>`;
+seg.innerHTML = M.stages.slice(0, 4).map((s) => `<i style="flex:${fmt.sum(M.deals[s.key])};background:${STAGE_COLOR[s.key]}"></i>`).join("");
+
+const tint = { new: "rgba(6,214,160,.09)", qualified: "rgba(255,193,69,.12)", proposal: "rgba(247,140,107,.10)", negotiation: "rgba(17,138,178,.08)", won: "rgba(7,59,76,.06)", lost: "rgba(163,180,186,.14)" };
+board.innerHTML = M.stages.map((s) => {
+  const rows = M.deals[s.key], v = fmt.sum(rows), closedCol = s.key === "won" || s.key === "lost";
+  const cards = rows.map((d, i) => {
+    const drag = s.key === "qualified" && i === 2;
+    return (s.key === "proposal" && i === 2 ? '<div class="ghost"></div>' : "") +
+      `<div class="card ${drag ? "drag" : ""}"><div class="l1"><span class="dn">${d[0]}</span><span class="val">${fmt.short(d[2])}</span></div><div class="org">${d[1]}</div>
+      <div class="meter"><i style="width:${s.prob}%;background:${STAGE_COLOR[s.key]}"></i></div>
+      <div class="l3"><span class="${d[4] ? "late" : ""}">${d[4] ? "Late · " : ""}${d[3]}</span><span>${s.prob}%</span></div></div>`;
+  }).join("");
+  return `<div class="col" style="background:${tint[s.key]}"><header><span class="chip"><i style="background:${STAGE_COLOR[s.key]}"></i>${s.name}</span><span class="cnt">${rows.length}</span>
+    <div class="v">${fmt.money(v)}</div><div class="e">${closedCol ? "Closed in the last 90 days" : fmt.money(Math.round(v * s.prob / 100)) + " expected"}</div></header>
+    <div class="cards">${cards}</div>${closedCol ? '<div class="more">See all in Deals</div>' : `<div class="add">+ Add deal</div>`}</div>`;
+}).join("");
+</script>
+</body>
+</html>
