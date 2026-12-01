@@ -314,11 +314,53 @@ Generated relative to the day it is created, so the dashboard always looks curre
 - **Accessibility:** text contrast at least 4.5:1, every action works with the keyboard, focus is always visible, form fields have labels, and color is never the only signal (late and overdue also have a badge or word).
 - **Errors:** if the server can't be reached or a save fails, the page says so and keeps what the salesperson typed. No errors in the browser console during normal use.
 
+## Security
+
+There is no sign-in in the MVP; it comes in a later intent. Without it, the threats are other devices on the same network, websites open in the same browser that try to call the app on the salesperson's computer, and harmful text typed or pasted into a field. Each rule below answers one of them.
+
+### Only this computer can reach it
+
+- The backend listens on `127.0.0.1` only, and the frontend dev server on `localhost` only, never on all network interfaces.
+- The backend accepts a request only when its `Host` header is `127.0.0.1` or `localhost` with the expected port. This stops DNS rebinding, where a website points its own name at the salesperson's computer to get around the browser's same-origin rule.
+
+### Other websites can't read or change its data
+
+- No CORS headers are sent, so the browser blocks other sites from reading any response.
+- Every request that changes data (`POST`, `PATCH`, `DELETE`) must have `Content-Type: application/json`. A plain HTML form on another site can't send that without the browser first asking permission, which the backend never gives.
+- When a request carries an `Origin` header, it must be the app's own origin; otherwise it is refused with 403.
+- The app can't be shown inside a frame on another site (`X-Frame-Options: DENY` and `frame-ancestors 'none'`), which stops click-jacking.
+
+### Everything typed in is checked
+
+- The backend validates every field against the rules under Records: types, lengths, ranges, allowed values and email format. Unknown fields are refused, and request bodies over 1 MB are refused.
+- Website addresses must start with `http://` or `https://`. Anything else, such as `javascript:`, is refused on save, and the frontend checks again before making a link. Links open in a new tab with `rel="noopener noreferrer"`.
+- Text is always shown as text. React escapes it, and the code never inserts HTML from data.
+- Database queries use SQLAlchemy Core with bound parameters, never text built from input. Sort columns come from a fixed list, and `%` and `_` in search text are escaped so they match literally.
+- List requests cap `page_size` at 100.
+
+### Responses give nothing away
+
+- Errors return a short message and a field name. Stack traces, SQL and file paths are never sent to the browser.
+- API responses send `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and a `Content-Security-Policy` of `default-src 'none'`, since they are data, not pages.
+- The frontend sets a Content-Security-Policy that allows only its own scripts, styles, fonts and API, and no other host. Vite's development mode needs inline scripts for reloading, so the strict policy applies to the production build; development allows inline scripts from its own origin only.
+
+### Data, secrets and tests
+
+- The database file stays in `data/`, which git ignores, so contact details are never committed. Logs don't record request bodies.
+- There are no secrets in the MVP. If one is added later, it goes in `.env`, which git ignores.
+- The test-reset endpoint exists only when tests run, on a test database, and the app refuses to start if it's switched on against the real one.
+- `npm run audit` checks the npm and Python libraries for known security problems (`npm audit --omit=dev --audit-level=high` and `pip-audit`). It needs the internet, so it runs before each merge rather than inside `npm test`.
+
+### Ready for sign-in later
+
+Every API route already goes through one shared FastAPI dependency, `current_user`, which returns the single local user for now. Sign-in replaces that one function, and every route is covered without being touched.
+
 ## Tests
 
 - **Backend unit tests (pytest):** probability rules, final stages, late and expected revenue, delete rules and blocked deletes, uniqueness, main contact must belong to the organization, dashboard figures against known data, card ordering.
 - **Frontend unit tests (Vitest):** money and date formatting, form validation, table and board components.
-- **End-to-end tests (Playwright, Chrome):** one for each success criterion in the intent: start on the dashboard; add, search, sort, edit and delete each record; status filter and linked records; drag cards between and within columns and refresh; log activities and follow-ups and mark one done; a deal marked Won changes the dashboard; reset brings back the sample data.
+- **End-to-end tests (Playwright, Chrome):** one for each success criterion in the intent: start on the dashboard; add, search, sort, edit and delete each record; status filter and linked records; drag cards between and within columns and refresh; log activities and follow-ups and mark one done; a deal marked Won changes the dashboard; reset brings back the sample data; a `javascript:` website and a `<script>` in a name are never run.
+- **Security tests (pytest):** a request with a foreign `Host` or `Origin` is refused; a write without `Content-Type: application/json` is refused; oversized bodies, unknown fields and bad sort columns are refused; security headers are on every response; errors contain no stack traces; search text with `%`, `_` and quotes is treated literally; the test-reset endpoint can't be switched on against the real database.
 
 ## Done when
 

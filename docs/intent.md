@@ -52,6 +52,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 - One documented command resets the data to the sample data, to start again from scratch.
 - It stays fast with up to about 1,000 organizations, 2,000 contacts, 1,000 deals and 10,000 activities; tables page through their results.
 - It works in the current desktop versions of Chrome, Edge, Safari and Firefox.
+- There is no sign-in yet, but it is still built securely: only the computer it runs on can reach it, other websites open in the same browser can't read or change its data, everything typed in is checked before it's saved or shown, no secrets are kept in the code, and the libraries it uses have no known serious security problems. Sign-in comes in a later intent.
 - Not in the MVP: sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Success criteria
@@ -63,7 +64,8 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
 6. The dashboard's figures match the data, and they reflect a deal marked won or a new follow-up.
 7. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
-8. Before it's called done, someone has used it end to end in a real browser, the way a salesperson would: every section and every action above, each screen checked by eye, with no errors in the browser's console. It stays quick with the data volumes above. Passing tests is necessary, but it isn't enough.
+8. It meets the security constraint above, and tests prove it: another device on the network can't reach it, another website can't read or change its data, and a dangerous link or script typed into a field is never run.
+9. Before it's called done, someone has used it end to end in a real browser, the way a salesperson would: every section and every action above, each screen checked by eye, with no errors in the browser's console. It stays quick with the data volumes above. Passing tests is necessary, but it isn't enough.
 
 ## Open questions
 
