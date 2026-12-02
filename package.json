@@ -1,0 +1,28 @@
+{
+  "name": "accountable",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Accountable: a sales CRM, the first step towards a Business OS",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors cyan,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "uv run uvicorn backend.app.main:app --reload --reload-dir backend --host 127.0.0.1 --port 8000",
+    "dev:web": "npm run dev --workspace frontend",
+    "seed": "uv run python -m backend.app.seed --reset",
+    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test:backend": "uv run pytest backend/tests",
+    "test:frontend": "npm run test --workspace frontend",
+    "test:e2e": "playwright test",
+    "e2e:api": "uv run uvicorn backend.app.main:app --host 127.0.0.1 --port 8100",
+    "e2e:web": "npm run dev --workspace frontend -- --bypass-lock",
+    "audit": "npm run audit:npm && npm run audit:python",
+    "audit:npm": "npm audit --omit=dev --audit-level=high",
+    "audit:python": "uv export --no-dev --no-hashes --format requirements-txt --output-file .venv/requirements-audit.txt && uvx pip-audit --strict --no-deps --disable-pip --progress-spinner off -r .venv/requirements-audit.txt"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "concurrently": "^10.0.7"
+  }
+}

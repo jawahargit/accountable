@@ -1,0 +1,137 @@
+/* The dashboard, after mockup C. */
+.tiles {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.tile {
+  border-radius: var(--radius-panel);
+  padding: 22px 24px;
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  min-width: 0;
+}
+.tile .l {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tile .f {
+  font: 500 34px var(--font-mono);
+  letter-spacing: -0.03em;
+  margin: 10px 0 4px;
+  white-space: nowrap;
+}
+.tile .s {
+  font-size: 13px;
+}
+.tile.sea {
+  background: var(--sea-green);
+}
+.tile.mari {
+  background: var(--marigold);
+}
+.tile.coral {
+  background: var(--coral);
+}
+.tile.white {
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.tile.white .s {
+  color: var(--ink-muted);
+}
+.tile .ring {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 14px;
+}
+.legend b {
+  color: var(--ink);
+  font: 500 13px var(--font-mono);
+  margin-left: 4px;
+}
+.list {
+  position: relative; /* keeps screen-reader-only text inside the scrolling list */
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  max-height: 440px;
+  overflow: auto;
+}
+.item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius-row);
+  background: var(--page);
+}
+.item.late {
+  background: rgba(239, 71, 111, 0.09);
+}
+.item .t {
+  font-weight: 600;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.item .r {
+  font-size: 12px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.item .d {
+  font: 12px var(--font-mono);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.item.late .d {
+  color: var(--raspberry-text);
+  font-weight: 500;
+}
+.chart-tip {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 8px;
+  padding: 7px 12px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.chart-tip span {
+  display: block;
+  font-size: 11px;
+  color: var(--mist);
+}
+.chart-tip b {
+  font: 500 13px var(--font-mono);
+}
+@media (max-width: 1240px) {
+  .tile .f {
+    font-size: 28px;
+  }
+}

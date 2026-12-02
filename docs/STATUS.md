@@ -1,7 +1,50 @@
-No code yet.
+# Status
+
+## How to run Accountable
+
+You need [Node.js](https://nodejs.org) 24 or later and [uv](https://docs.astral.sh/uv/). Then, from the repo folder:
+
+```
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. The first start creates `data/accountable.db` and fills it with sample data. Your changes are kept in that file between restarts.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the backend (port 8000) and the frontend (port 5173), on this computer only |
+| `npm run seed` | Resets the data to fresh sample data. Works while the app is running; refresh the browser afterwards |
+| `npm test` | Backend tests, then frontend tests, then the end-to-end tests in Chrome. They start their own servers on ports 8100 and 5174 with their own database (`data/test.db`), so they never touch your data |
+| `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e` | One kind of test at a time |
+| `npm run audit` | Checks the npm and Python libraries for known security problems. Needs the internet |
+
+The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 8100 and 5174 for the tests) are taken, the command stops with a message rather than using another port.
+
+## Done
 
 - Plan: `docs/intent.md` updated from the interview (stage probabilities, delete rules, required links, meeting activities, closed deals final, duplicates blocked, 12-month dashboard, data volume and browsers).
 - Design: `docs/spec.md` written: requirements, screens, design tokens from the brand skill, API, sample data and tests, with 10 concerns at the top.
 - Design: three mockups of the dashboard and pipeline in `docs/mockups/` (A Calm, B Ledger, C Midnight), with screenshots. Chosen: C, Midnight; `docs/spec.md` updated to match, with page titles in Instrument Sans per the brand.
-- Build: `docs/plan.md` written: files that change, eight phases of work, risks, and the unit and end-to-end tests that prove it. No code yet.
+- Build: `docs/plan.md` written: files that change, eight phases of work, risks, and the unit and end-to-end tests that prove it.
 - Security: no sign-in in the MVP (comes in a later course session), but a security baseline added to `docs/intent.md` (constraint and criterion 8), `docs/spec.md` (Security section) and `docs/plan.md` (security.py from phase 1, risks, tests, `npm run audit`).
+- **Build: the MVP, phases 1 to 8 of `docs/plan.md`.**
+  - Backend (`backend/`): FastAPI on SQLAlchemy Core and SQLite, every rule from the spec enforced on the server, the security baseline as one middleware plus `current_user`, sample data relative to today, and the test-only reset endpoint.
+  - Frontend (`frontend/`): the Midnight design on the spec's tokens, with the dashboard, the drag-and-drop pipeline (mouse and keyboard), the three tables with server-side search, sort and paging, the record pages with timelines, and the forms.
+  - Tests: 107 backend (pytest), 58 frontend (Vitest) and 44 end-to-end (Playwright in Chrome), all passing in `npm test`. The pipeline tests passed 40 runs out of 40. `npm run audit` found no known problems in either set of libraries.
+  - Checked: the built app runs under the strict Content-Security-Policy with no console errors, both servers listen on loopback only, and screenshots at 1440 pixels were compared by eye with the mockup.
+
+## Differences from the plan
+
+- **The drag spike** proved `e2e/drag.ts` on the real board rather than a throwaway two-column page, because the board was built in the same session. It passed ten runs in a row; the spike test was then deleted and its checks live in `e2e/pipeline.spec.ts`.
+- **Extra endpoints:** `GET /api/summary` (the sidebar's figures, lighter than the dashboard), and `GET /api/{organizations,contacts,deals}/options` (id and name lists for the pickers in forms, since list pages are capped at 100 rows).
+- **Log activity on the dashboard** asks which deal or contact the activity is about, since every activity needs one.
+- **End-to-end console check:** Chrome logs every 4xx answer as a console error. The tests allow 4xx (the server refusing a duplicate is expected) and fail on anything else, including 5xx.
+- **Dev server address:** Vite resolves `localhost` to `127.0.0.1` first (in `vite.config.ts`). Without that, Node bound it to IPv6 `[::1]` only, and browsers that tried `127.0.0.1` couldn't connect. The test frontend passes `--bypass-lock` so `npm test` can run while `npm run dev` is open.
+- **Sample data:** won deals grow steadily through the year, so the revenue line shows a trend rather than random spikes.
+
+## Still to do
+
+- **The hand check (criterion 9):** use every section and action in Chrome as a salesperson would, then a shorter pass in Edge, Safari and Firefox. Not yet done.
+- **Another device on the network:** both servers listen on `127.0.0.1` / `localhost` only (checked with `lsof`), but nobody has yet tried to reach the app from a second device.
+- The built JavaScript is one 1 MB file (Vite warns about it). Fine for a local app; split it by page when the app is deployed.
