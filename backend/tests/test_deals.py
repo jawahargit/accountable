@@ -108,3 +108,24 @@ def test_filters_by_organization_main_contact_and_stage(client: TestClient) -> N
     assert client.get("/api/deals", params={"organization_id": a["id"]}).json()["total"] == 2
     assert client.get("/api/deals", params={"main_contact_id": c["id"]}).json()["total"] == 1
     assert client.get("/api/deals", params={"stage": "won"}).json()["total"] == 1
+
+
+def test_a_closed_deal_cant_have_a_future_close_date(client: TestClient) -> None:
+    o = org(client)
+    base = {"name": "Signed", "organization_id": o["id"], "value_cents": 100, "close_date": "2026-12-03"}
+    for stage in ("won", "lost"):
+        r = client.post("/api/deals", json={**base, "stage": stage})
+        assert r.status_code == 422 and r.json()["field"] == "close_date", r.json()
+    won = deal(client, o["id"], stage="won", close_date=TODAY.isoformat())
+    r = client.patch(f"/api/deals/{won['id']}", json={"close_date": "2026-12-03"})
+    assert r.status_code == 422 and r.json()["field"] == "close_date"
+    assert client.patch(f"/api/deals/{won['id']}", json={"close_date": "2026-11-20"}).status_code == 200
+    # Open deals still take an expected date ahead.
+    assert deal(client, o["id"], close_date="2027-03-01")["close_date"] == "2027-03-01"
+
+
+def test_a_deal_added_as_won_counts_on_the_dashboard(client: TestClient) -> None:
+    o = org(client)
+    deal(client, o["id"], stage="won", value_cents=500_000, close_date=TODAY.isoformat())
+    dash = client.get("/api/dashboard").json()
+    assert dash["revenue_won_cents"] == 500_000 and dash["deals_won"] == 1

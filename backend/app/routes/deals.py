@@ -95,6 +95,16 @@ def _check_main_contact(conn: Connection, contact_id: int | None, org_id: int) -
         )
 
 
+def _check_closed_date(stage: str, close_date: date, today: date) -> None:
+    """A Won or Lost deal's close date is the day it actually closed, so it can't be in the future."""
+    if not rules.is_open(stage) and close_date > today:
+        raise RuleError(
+            f"A {rules.STAGE_NAMES[stage]} deal's close date is the day it closed, so it can't be in the future.",
+            field="close_date",
+            status=422,
+        )
+
+
 def change_stage(
     conn: Connection,
     deal: Any,
@@ -172,6 +182,7 @@ def create_deal(
 ) -> dict:
     _check_org(conn, body.organization_id)
     _check_main_contact(conn, body.main_contact_id, body.organization_id)
+    _check_closed_date(body.stage, body.close_date, today)
     values = body.model_dump()
     if not rules.is_open(body.stage) or values["probability"] is None:
         values["probability"] = rules.usual_probability(body.stage)
@@ -227,6 +238,9 @@ def update_deal(
             values["probability"] = probability  # changed by hand in the same edit
     elif probability is not None:
         values["probability"] = probability
+
+    if "close_date" in values:
+        _check_closed_date(new_stage, values["close_date"], today)
 
     if values:
         conn.execute(deals.update().where(deals.c.id == deal_id).values(**values, updated_at=now))

@@ -31,7 +31,7 @@ The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 
 - **Build: the MVP, phases 1 to 8 of `docs/plan.md`.**
   - Backend (`backend/`): FastAPI on SQLAlchemy Core and SQLite, every rule from the spec enforced on the server, the security baseline as one middleware plus `current_user`, sample data relative to today, and the test-only reset endpoint.
   - Frontend (`frontend/`): the Midnight design on the spec's tokens, with the dashboard, the drag-and-drop pipeline (mouse and keyboard), the three tables with server-side search, sort and paging, the record pages with timelines, and the forms.
-  - Tests: 107 backend (pytest), 58 frontend (Vitest) and 44 end-to-end (Playwright in Chrome), all passing in `npm test`. The pipeline tests passed 40 runs out of 40. `npm run audit` found no known problems in either set of libraries.
+  - Tests: 109 backend (pytest), 60 frontend (Vitest) and 44 end-to-end (Playwright in Chrome), all passing in `npm test`. The pipeline tests passed 40 runs out of 40. `npm run audit` found no known problems in either set of libraries.
   - Checked: the built app runs under the strict Content-Security-Policy with no console errors, both servers listen on loopback only, and screenshots at 1440 pixels were compared by eye with the mockup.
 
 ## Differences from the plan
@@ -41,6 +41,7 @@ The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 
 - **Log activity on the dashboard** asks which deal or contact the activity is about, since every activity needs one.
 - **End-to-end console check:** Chrome logs every 4xx answer as a console error. The tests allow 4xx (the server refusing a duplicate is expected) and fail on anything else, including 5xx.
 - **Dev server address:** Vite resolves `localhost` to `127.0.0.1` first (in `vite.config.ts`). Without that, Node bound it to IPv6 `[::1]` only, and browsers that tried `127.0.0.1` couldn't connect. The test frontend passes `--bypass-lock` so `npm test` can run while `npm run dev` is open.
+- **Close dates of Won and Lost deals:** the spec says a closed deal's close date is the actual one, so it can't be after today. The server refuses a future date on a Won or Lost deal, and the deal form starts a new Won or Lost deal at today. Without this, a deal added from the Won column defaulted to a month ahead and was left out of the dashboard's revenue and win rate (found in review against `docs/REVIEW.md`).
 - **Sample data:** won deals grow steadily through the year, so the revenue line shows a trend rather than random spikes.
 
 ## Still to do

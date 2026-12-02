@@ -29,9 +29,17 @@ export const dealSchema = z.object({
     .min(1, "Enter a probability from 0 to 100.")
     .refine((v) => /^\d{1,3}$/.test(v) && Number(v) <= 100, "Enter a whole number from 0 to 100."),
   close_date: z.string().min(1, "Choose the expected close date."),
+}).refine((v) => isOpen(v.stage) || v.close_date <= isoDate(new Date()), {
+  path: ["close_date"],
+  message: "A Won or Lost deal's close date is the day it closed, so it can't be in the future.",
 });
 type Values = z.infer<typeof dealSchema>;
 const FIELDS = ["name", "organization_id", "main_contact_id", "stage", "probability", "close_date"] as const;
+
+/** The default close date: a month ahead for an open deal, today for one that's already Won or Lost. */
+function defaultCloseDate(stage: Stage): string {
+  return isOpen(stage) ? inAMonth() : isoDate(new Date());
+}
 
 function inAMonth(): string {
   const d = new Date();
@@ -66,7 +74,7 @@ export function DealForm({
       stage: startStage,
       value: deal ? fromCents(deal.value_cents) : "",
       probability: String(deal?.probability ?? STAGE_BY_KEY[startStage].probability),
-      close_date: deal?.close_date ?? inAMonth(),
+      close_date: deal?.close_date ?? defaultCloseDate(startStage),
     },
   });
   return (
@@ -196,9 +204,15 @@ function DealFields({
             {...stageField}
             disabled={closed}
             onChange={(ev) => {
+              // Read the old stage before the change is recorded.
+              const prevStage = getValues("stage") as Stage;
+              const untouchedDate = getValues("close_date") === defaultCloseDate(prevStage);
               stageField.onChange(ev);
+              const next = ev.target.value as Stage;
               // A deal takes its stage's usual probability.
-              setValue("probability", String(STAGE_BY_KEY[ev.target.value as Stage].probability), { shouldDirty: true });
+              setValue("probability", String(STAGE_BY_KEY[next].probability), { shouldDirty: true });
+              // A new deal's untouched close date follows the stage: today once it's Won or Lost.
+              if (!deal && untouchedDate) setValue("close_date", defaultCloseDate(next));
             }}
           >
             {STAGES.map((s) => (

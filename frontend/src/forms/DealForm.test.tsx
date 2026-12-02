@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { isoDate } from "../lib/format";
 import { jsonError, mockFetch, renderWith } from "../test/render";
 import { DealForm } from "./DealForm";
 
@@ -88,6 +89,38 @@ describe("DealForm", () => {
     const error = await screen.findByText("Ivy doesn't belong to this deal's organization. Choose one of its contacts.");
     expect(error).toHaveAttribute("id", "d-contact-error");
     await waitFor(() => expect(sent).toMatchObject({ name: "Big deal", organization_id: 2, main_contact_id: 22, value_cents: 4_850_050, stage: "new", probability: 10 }));
+  });
+
+  it("a new Won or Lost deal's close date starts at today and can't be in the future", async () => {
+    let sent: unknown;
+    api((body) => {
+      sent = body;
+      return { id: 9 };
+    });
+    const today = isoDate(new Date());
+    renderWith(<DealForm open stage="won" onClose={() => undefined} />);
+    expect(screen.getByLabelText(/Close date/)).toHaveValue(today);
+    await screen.findByRole("option", { name: "Globex" });
+    await userEvent.type(screen.getByLabelText(/^Name/), "Signed");
+    await userEvent.selectOptions(screen.getByLabelText(/Organization/), "2");
+    await userEvent.type(screen.getByLabelText(/Value/), "1000");
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    fireEvent.change(screen.getByLabelText(/Close date/), { target: { value: isoDate(tomorrow) } });
+    await userEvent.click(screen.getByRole("button", { name: "Add deal" }));
+    expect(await screen.findByText(/can't be in the future/)).toBeInTheDocument();
+    expect(sent).toBeUndefined();
+    fireEvent.change(screen.getByLabelText(/Close date/), { target: { value: today } });
+    await userEvent.click(screen.getByRole("button", { name: "Add deal" }));
+    await waitFor(() => expect(sent).toMatchObject({ stage: "won", close_date: today }));
+  });
+
+  it("moves an untouched close date to today when a new deal's stage becomes Won", async () => {
+    api();
+    renderWith(<DealForm open onClose={() => undefined} />);
+    expect(screen.getByLabelText(/close date/i)).not.toHaveValue(isoDate(new Date()));
+    await userEvent.selectOptions(screen.getByLabelText(/Stage/), "won");
+    expect(screen.getByLabelText(/Close date/)).toHaveValue(isoDate(new Date()));
   });
 
   it("closing with unsaved changes asks first", async () => {

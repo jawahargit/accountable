@@ -61,7 +61,10 @@ def contact(c: TestClient, first_name: str = "Jane", **kw) -> dict:
 
 
 def deal(c: TestClient, organization_id: int, name: str = "Big deal", **kw) -> dict:
-    body = {"name": name, "organization_id": organization_id, "value_cents": 1_000_000, "close_date": "2027-01-15"}
+    # A Won or Lost deal's close date is the day it closed, so it defaults to today rather than ahead.
+    closed = kw.get("stage") in ("won", "lost")
+    close_date = TODAY.isoformat() if closed else "2027-01-15"
+    body = {"name": name, "organization_id": organization_id, "value_cents": 1_000_000, "close_date": close_date}
     body.update(kw)
     r = c.post("/api/deals", json=body)
     assert r.status_code == 201, r.text
