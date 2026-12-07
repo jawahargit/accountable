@@ -23,16 +23,17 @@ The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 
 
 ## Done
 
-- Plan: `docs/intent.md` updated from the interview (stage probabilities, delete rules, required links, meeting activities, closed deals final, duplicates blocked, 12-month dashboard, data volume and browsers).
+- Plan: `docs/changes/mvp/intent.md` updated from the interview (stage probabilities, delete rules, required links, meeting activities, closed deals final, duplicates blocked, 12-month dashboard, data volume and browsers).
 - Design: `docs/spec.md` written: requirements, screens, design tokens from the brand skill, API, sample data and tests, with 10 concerns at the top.
 - Design: three mockups of the dashboard and pipeline in `docs/mockups/` (A Calm, B Ledger, C Midnight), with screenshots. Chosen: C, Midnight; `docs/spec.md` updated to match, with page titles in Instrument Sans per the brand.
-- Build: `docs/plan.md` written: files that change, eight phases of work, risks, and the unit and end-to-end tests that prove it.
-- Security: no sign-in in the MVP (comes in a later course session), but a security baseline added to `docs/intent.md` (constraint and criterion 8), `docs/spec.md` (Security section) and `docs/plan.md` (security.py from phase 1, risks, tests, `npm run audit`).
-- **Build: the MVP, phases 1 to 8 of `docs/plan.md`.**
+- Build: `docs/changes/mvp/plan.md` written: files that change, eight phases of work, risks, and the unit and end-to-end tests that prove it.
+- Security: no sign-in in the MVP (comes in a later course session), but a security baseline added to `docs/changes/mvp/intent.md` (constraint and criterion 8), `docs/spec.md` (Security section) and `docs/changes/mvp/plan.md` (security.py from phase 1, risks, tests, `npm run audit`).
+- **Build: the MVP, phases 1 to 8 of `docs/changes/mvp/plan.md`.**
   - Backend (`backend/`): FastAPI on SQLAlchemy Core and SQLite, every rule from the spec enforced on the server, the security baseline as one middleware plus `current_user`, sample data relative to today, and the test-only reset endpoint.
   - Frontend (`frontend/`): the Midnight design on the spec's tokens, with the dashboard, the drag-and-drop pipeline (mouse and keyboard), the three tables with server-side search, sort and paging, the record pages with timelines, and the forms.
   - Tests: 109 backend (pytest), 60 frontend (Vitest) and 44 end-to-end (Playwright in Chrome), all passing in `npm test`. The pipeline tests passed 40 runs out of 40. `npm run audit` found no known problems in either set of libraries.
   - Checked: the built app runs under the strict Content-Security-Policy with no console errors, both servers listen on loopback only, and screenshots at 1440 pixels were compared by eye with the mockup.
+- Harness: docs reorganized for future changes. `docs/spec.md` now describes the whole product as it stands, with the problem statement and the build's differences from the plan folded in. Each change has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`. `AGENTS.md` points to the spec first, and `docs/REVIEW.md` flags code the spec doesn't describe.
 
 ## Differences from the plan
 

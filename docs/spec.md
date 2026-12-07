@@ -1,33 +1,55 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-This spec turns `docs/intent.md` into requirements and a design for the MVP. The intent decides what the product does and why; this spec decides how it works and how it looks. The look follows the brand skill in `.claude/skills/brand/SKILL.md`, which takes priority over general design guidance. The stack is in `docs/TECH_STACK.md`.
+This spec describes Accountable as it stands today: the problem it solves, what it does, how it looks and how it is built. It is the authority for what the product is. Every change updates it, so that once the change is merged this spec still describes the whole product. Where the code and this spec disagree, one of them is wrong.
 
-The chosen design is **mockup C, Midnight**: `docs/mockups/c-midnight-dashboard.html` and `docs/mockups/c-midnight-pipeline.html`, with their screenshots. Where this spec and the mockup differ, this spec wins. Screens the mockup doesn't show (tables, record pages, forms) use the same shell, colors, type and shapes.
+The look follows the brand skill in `.claude/skills/brand/SKILL.md`, which takes priority over general design guidance. The stack is in `docs/TECH_STACK.md`.
 
-## Concerns
+The design is **mockup C, Midnight**: `docs/mockups/c-midnight-dashboard.html` and `docs/mockups/c-midnight-pipeline.html`, with their screenshots. Where this spec and the mockup differ, this spec wins. Screens the mockup doesn't show (tables, record pages, forms) use the same shell, colors, type and shapes.
 
-Each concern has the decision this spec takes, so the build can go ahead. Any of them can be changed before the build starts.
+## The problem
+
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+
+## What Accountable is
+
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+
+It has five sections: the **Dashboard**, how sales are going at a glance; **Organizations**, the companies we do business with; **Contacts**, the people we deal with, including leads and customers; **Deals**, the potential sales; and the **Pipeline**, the deals as cards on a board, one column per stage. From any contact or deal the salesperson logs activities and follow-ups, and every change of stage is recorded by itself. It comes with realistic sample data, so every screen looks alive the first time it starts.
+
+## Design decisions
+
+Each of these settles a question the rest of the spec relies on.
 
 1. **The pipeline board with 1,000 deals.** Over a year, most deals end up Won or Lost, and those two columns could hold hundreds of cards each. That makes the board slow to draw and drag. **Decision:** the board shows every open deal, and the Won and Lost columns show deals closed in the last 90 days, with a "See all in Deals" link at the foot of each. Column totals count the cards shown.
 2. **Six stages, five brand colors.** The brand gives Sea Green, Marigold and Coral for three things side by side, then Cerulean and Raspberry. Raspberry is also the alert color, which the app needs for late deals and overdue follow-ups. **Decision:** the four open stages take Sea Green, Marigold, Coral and Cerulean in that order. Won is Midnight and Lost is a neutral grey. Raspberry is kept for alerts only. Where a stage color fills a large area behind white text, as in the Negotiation column header, it uses the darker shade (`cerulean-text`).
 3. **Brand colors are too light for small text, and two white-text pairs fail contrast.** Sea Green, Marigold and Coral reach only 1.6 to 2.4:1 on white. White text on Cerulean (3.96:1) and Raspberry (3.62:1) misses the 4.5:1 that small text needs. The brand already says to darken colors for small text. **Decision:** the design tokens below include a darker text shade of each color, at least 4.5:1 on both white and the page background. Small white text sits on the darker Cerulean and Raspberry shades. Large fills, chart marks and badges with Midnight text use the brand colors as they are.
 4. **No internet connection.** The brand fonts come from Google Fonts, which needs the internet. **Decision:** the fonts are installed as npm packages (Fontsource) and served by the app.
-5. **Duplicates and empty emails.** The intent blocks two contacts with the same email, but doesn't say whether email is required. **Decision:** email is optional; when it's given, it must be unique. Names and emails are compared with spaces trimmed and capitals ignored, so `Acme Ltd` and `acme ltd ` count as the same.
+5. **Duplicates and empty emails.** No two organizations share a name and no two contacts share an email, but a contact may not have an email yet. **Decision:** email is optional; when it's given, it must be unique. Names and emails are compared with spaces trimmed and capitals ignored, so `Acme Ltd` and `acme ltd ` count as the same.
 6. **A deal's main contact from another organization.** Nothing stops a deal at Acme having a main contact from Globex. **Decision:** the main contact must belong to the deal's organization when it is chosen. The contact picker lists only that organization's contacts. If the deal's organization changes, the main contact is cleared.
-7. **Close dates of won and lost deals.** The dashboard counts revenue won by month, so it needs the date a deal was won. **Decision:** when a deal moves to Won or Lost, its close date becomes today. It can be edited afterwards to correct it.
+7. **Close dates of won and lost deals.** The dashboard counts revenue won by month, so it needs the date a deal was won. **Decision:** when a deal moves to Won or Lost, its close date becomes today. It can be edited afterwards to correct it, but never to a date after today, since it is the actual date. A new deal added at Won or Lost starts with today's date.
 8. **Editing a closed deal.** Won and Lost are final, but a value or date might still be wrong. **Decision:** a Won or Lost deal can still be edited, except for its stage and its probability, which stay at 100% or 0%. It can be deleted.
-9. **Stage-change entries.** The intent says activities can be edited and deleted, but the automatic "Moved from Proposal to Negotiation" entries are history. **Decision:** stage-change entries can't be edited or deleted. They go when their deal is deleted.
-10. **Browsers.** The automated tests run in Chrome only. Edge, Safari and Firefox are checked by hand before the MVP is called done.
+9. **Stage-change entries.** Activities can be edited and deleted, but the automatic "Moved from Proposal to Negotiation" entries are history. **Decision:** stage-change entries can't be edited or deleted. They go when their deal is deleted.
+10. **Browsers.** The automated tests run in Chrome only. Edge, Safari and Firefox are checked by hand before a change is called done.
 11. **Serif page titles in the chosen mockup.** Mockup C set every page title in Instrument Serif italic, but the brand keeps Instrument Serif for accents and uses Instrument Sans for headings. **Decision (the student's):** follow the brand. Page titles are Instrument Sans. The serif is used only for the wordmark and the dashboard greeting, which are accents. The mockup has been updated to match.
-12. **A dark sidebar in a light-mode MVP.** The intent says light mode. **Decision:** the Midnight sidebar is part of the light-mode design, like a dark header on a light site. Every page's working area stays light, and the sidebar uses the brand's ink for dark backgrounds, Sea Mist. Dark mode for the whole app remains out of scope.
+12. **A dark sidebar in a light-mode app.** Accountable is light mode only. **Decision:** the Midnight sidebar is part of the light-mode design, like a dark header on a light site. Every page's working area stays light, and the sidebar uses the brand's ink for dark backgrounds, Sea Mist. Dark mode for the whole app remains out of scope.
 
 ## Users and scope
 
-One salesperson uses Accountable every day on their own laptop or desktop, in a browser. There is no sign-in. The rest of the sales team joins in a later intent.
+One salesperson uses Accountable every day on their own laptop or desktop, in a browser. There is no sign-in. The rest of the sales team joins in a later change. No other systems are involved.
 
 In scope: the five sections, the four kinds of record, activities and follow-ups, sample data, the reset command, light mode on screens 1280 pixels wide and up (usable down to 1024).
 
-Out of scope, from the intent: sign-in, user accounts or several users; dark mode or a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+### How it runs
+
+- It runs locally with one documented command, `npm run dev`, that works on Mac, Linux and Windows, and needs no internet connection to use.
+- Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
+- One documented command, `npm run seed`, resets the data to the sample data, to start again from scratch.
+- It stays fast with up to about 1,000 organizations, 2,000 contacts, 1,000 deals and 10,000 activities; tables page through their results.
+- It works in the current desktop versions of Chrome, Edge, Safari and Firefox.
+
+### Not in Accountable yet
+
+Sign-in, user accounts or several users; dark mode or a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Records
 
@@ -37,7 +59,7 @@ All records have an id and the date and time they were created and last changed.
 
 | Field | Rules |
 |---|---|
-| Name | Required, up to 200 characters, unique (see concern 5) |
+| Name | Required, up to 200 characters, unique (see decision 5) |
 | Website | Optional; if given, a web address. Shown as a link that opens in a new tab |
 | Industry | Optional, chosen from a fixed list: Software, Manufacturing, Retail, Healthcare, Financial services, Professional services, Education, Logistics, Hospitality, Construction, Other |
 | Notes | Optional, up to 5,000 characters |
@@ -47,7 +69,7 @@ All records have an id and the date and time they were created and last changed.
 | Field | Rules |
 |---|---|
 | First name, last name | First name required; last name optional |
-| Email | Optional; if given, a valid email address, unique (see concern 5) |
+| Email | Optional; if given, a valid email address, unique (see decision 5) |
 | Phone | Optional, free text |
 | Job title | Optional |
 | Organization | Optional |
@@ -59,11 +81,11 @@ All records have an id and the date and time they were created and last changed.
 |---|---|
 | Name | Required, up to 200 characters |
 | Organization | Required |
-| Main contact | Optional; must belong to the organization (see concern 6) |
+| Main contact | Optional; must belong to the organization (see decision 6) |
 | Stage | Required: New, Qualified, Proposal, Negotiation, Won or Lost |
 | Value | Required, US dollars, 0 or more, whole cents |
 | Probability of close | Whole percent, 0 to 100. Set from the stage unless changed by hand |
-| Close date | Required. Expected for open deals, actual for Won and Lost |
+| Close date | Required. Expected for open deals; actual for Won and Lost, so never after today (decision 7) |
 | Position | The card's place within its column on the board |
 
 Usual probability by stage: New 10%, Qualified 20%, Proposal 40%, Negotiation 60%, Won 100%, Lost 0%.
@@ -71,7 +93,7 @@ Usual probability by stage: New 10%, Qualified 20%, Proposal 40%, Negotiation 60
 - A new deal takes its stage's usual probability unless one is entered.
 - When a deal changes stage, it takes the new stage's usual probability, even if one was set by hand.
 - Changing the probability by hand keeps the stage.
-- Won and Lost are final: a deal in either can't change stage (concern 8).
+- Won and Lost are final: a deal in either can't change stage (decision 8).
 - A deal is **late** when it is open (not Won or Lost) and its close date is before today.
 - **Expected revenue** of a deal is its value times its probability. Only open deals count towards expected revenue and the open pipeline.
 
@@ -116,7 +138,7 @@ Every table works the same way:
 - Click a column heading to sort by it; click again to reverse. An arrow shows the sort.
 - An **Add** button at the top right opens the form for a new record.
 - Each row has edit and delete buttons at its right end. Clicking anywhere else on the row opens the record's page.
-- 25 rows a page, with page controls and "Showing 26-50 of 312" at the foot. Search, sort and paging happen on the server, so they stay quick at the data volumes in the intent.
+- 25 rows a page, with page controls and "Showing 26-50 of 312" at the foot. Search, sort and paging happen on the server, so they stay quick at the data volumes under How it runs.
 - When a search finds nothing, the table says so and offers to clear the search.
 
 | Table | Columns (default sort first) |
@@ -163,13 +185,13 @@ Each entry shows an icon for its type, the description, and when it happened ("T
 - Each column has an **Add deal** button at its foot that opens the deal form at that stage.
 - Clicking a card opens the deal's page.
 - Dragging also works with the keyboard: Space to pick up, arrow keys to move, Space to drop.
-- Won and Lost show the last 90 days of deals (concern 1).
+- Won and Lost show the last 90 days of deals (decision 1).
 
 ### Dashboard
 
 The landing page. A greeting, a row of figure tiles, the charts, then the lists.
 
-**Greeting:** "Good morning.", "Good afternoon." or "Good evening." by the time of day, in Instrument Serif italic at 40px. Under it, the date and what needs attention, in plain words: "Wednesday 2 December. 3 follow-ups are overdue and 4 deals are running late." When nothing is overdue or late, it says so. At the top right, **Log activity** (secondary) and **Add deal** (primary).
+**Greeting:** "Good morning.", "Good afternoon." or "Good evening." by the time of day, in Instrument Serif italic at 40px. Under it, the date and what needs attention, in plain words: "Wednesday 2 December. 3 follow-ups are overdue and 4 deals are running late." When nothing is overdue or late, it says so. At the top right, **Log activity** (secondary), which asks which contact or deal the activity is about, and **Add deal** (primary).
 
 **Figure tiles,** four across, the first wider than the others:
 
@@ -213,7 +235,7 @@ All dashboard figures come from the database each time the page opens, so they r
 | `won` | `#073B4C` Midnight | Won stage, deals-won bars |
 | `lost` | `#A3B4BA` | Lost stage, the current month's deals-won bar |
 
-Darker shades for small text and for fills behind small white text (concern 3), each at least 4.5:1 on white and on the page background:
+Darker shades for small text and for fills behind small white text (decision 3), each at least 4.5:1 on white and on the page background:
 
 | Token | Value |
 |---|---|
@@ -239,7 +261,7 @@ Badges use a pale tint of their color (about 15%) with the matching text shade, 
 | Card values on the board | JetBrains Mono | 18px, medium |
 | Money, percentages, dates in tables and cards | JetBrains Mono | 12px to 13px, regular |
 
-Instrument Serif is used only for the wordmark and the greeting (concern 11).
+Instrument Serif is used only for the wordmark and the greeting (decision 11).
 
 Money is always shown with its currency: `$48,500` in tables and cards, `$846K` or `$1.2M` in smaller figure tiles and chart axes, with the exact amount on hover.
 
@@ -288,6 +310,8 @@ JSON under `/api`. List endpoints take `q` (search), `sort`, `order`, `page` and
 | `POST /api/activities`, `PATCH/DELETE /api/activities/{id}` | Log, edit, mark done and delete activities |
 | `GET /api/{organizations, contacts or deals}/{id}/delete-impact` | What deleting would do, for the dialog |
 | `GET /api/dashboard` | Every figure, chart series and list on the dashboard |
+| `GET /api/summary` | The sidebar's figures, lighter than the dashboard |
+| `GET /api/{organizations, contacts or deals}/options` | Ids and names for the pickers in forms, since list pages are capped at 100 rows |
 
 The server enforces every rule in this spec, including uniqueness, required links, final stages and blocked deletes, and returns a clear message when one is broken. The frontend checks the same rules in its forms, so the salesperson sees them before saving.
 
@@ -309,14 +333,14 @@ Generated relative to the day it is created, so the dashboard always looks curre
 
 ## Quality
 
-- **Speed:** with the data volumes in the intent, a table page, a search or a sort answers in under half a second, and the board and dashboard load in under a second on a normal laptop.
-- **Browsers:** current desktop Chrome, Edge, Safari and Firefox (concern 10).
+- **Speed:** with the data volumes under How it runs, a table page, a search or a sort answers in under half a second, and the board and dashboard load in under a second on a normal laptop.
+- **Browsers:** current desktop Chrome, Edge, Safari and Firefox (decision 10).
 - **Accessibility:** text contrast at least 4.5:1, every action works with the keyboard, focus is always visible, form fields have labels, and color is never the only signal (late and overdue also have a badge or word).
 - **Errors:** if the server can't be reached or a save fails, the page says so and keeps what the salesperson typed. No errors in the browser console during normal use.
 
 ## Security
 
-There is no sign-in in the MVP; it comes in a later intent. Without it, the threats are other devices on the same network, websites open in the same browser that try to call the app on the salesperson's computer, and harmful text typed or pasted into a field. Each rule below answers one of them.
+There is no sign-in yet; it comes in a later change. Without it, the threats are other devices on the same network, websites open in the same browser that try to call the app on the salesperson's computer, and harmful text typed or pasted into a field. Each rule below answers one of them.
 
 ### Only this computer can reach it
 
@@ -347,7 +371,7 @@ There is no sign-in in the MVP; it comes in a later intent. Without it, the thre
 ### Data, secrets and tests
 
 - The database file stays in `data/`, which git ignores, so contact details are never committed. Logs don't record request bodies.
-- There are no secrets in the MVP. If one is added later, it goes in `.env`, which git ignores.
+- There are no secrets yet. If one is added later, it goes in `.env`, which git ignores.
 - The test-reset endpoint exists only when tests run, on a test database, and the app refuses to start if it's switched on against the real one.
 - `npm run audit` checks the npm and Python libraries for known security problems (`npm audit --omit=dev --audit-level=high` and `pip-audit`). It needs the internet, so it runs before each merge rather than inside `npm test`.
 
@@ -359,9 +383,9 @@ Every API route already goes through one shared FastAPI dependency, `current_use
 
 - **Backend unit tests (pytest):** probability rules, final stages, late and expected revenue, delete rules and blocked deletes, uniqueness, main contact must belong to the organization, dashboard figures against known data, card ordering.
 - **Frontend unit tests (Vitest):** money and date formatting, form validation, table and board components.
-- **End-to-end tests (Playwright, Chrome):** one for each success criterion in the intent: start on the dashboard; add, search, sort, edit and delete each record; status filter and linked records; drag cards between and within columns and refresh; log activities and follow-ups and mark one done; a deal marked Won changes the dashboard; reset brings back the sample data; a `javascript:` website and a `<script>` in a name are never run.
+- **End-to-end tests (Playwright, Chrome):** each section and action as a salesperson would use it: start on the dashboard; add, search, sort, edit and delete each record; status filter and linked records; drag cards between and within columns and refresh; log activities and follow-ups and mark one done; a deal marked Won changes the dashboard; reset brings back the sample data; a `javascript:` website and a `<script>` in a name are never run.
 - **Security tests (pytest):** a request with a foreign `Host` or `Origin` is refused; a write without `Content-Type: application/json` is refused; oversized bodies, unknown fields and bad sort columns are refused; security headers are on every response; errors contain no stack traces; search text with `%`, `_` and quotes is treated literally; the test-reset endpoint can't be switched on against the real database.
 
 ## Done when
 
-Every success criterion in `docs/intent.md` is met, `npm test` passes, and someone has used every section and action in a real browser, checked each screen by eye against this spec and the chosen mockup, and seen no errors in the console.
+A change is done when the app does what this spec says, `npm test` passes, and someone has used every section and action the change touches in a real browser, the way a salesperson would, checked each screen by eye against this spec and the mockup, and seen no errors in the console. It stays quick at the data volumes under How it runs. Passing tests is necessary, but it isn't enough.
