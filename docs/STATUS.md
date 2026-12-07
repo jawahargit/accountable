@@ -34,6 +34,7 @@ The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 
   - Tests: 109 backend (pytest), 60 frontend (Vitest) and 44 end-to-end (Playwright in Chrome), all passing in `npm test`. The pipeline tests passed 40 runs out of 40. `npm run audit` found no known problems in either set of libraries.
   - Checked: the built app runs under the strict Content-Security-Policy with no console errors, both servers listen on loopback only, and screenshots at 1440 pixels were compared by eye with the mockup.
 - Harness: docs reorganized for future changes. `docs/spec.md` now describes the whole product as it stands, with the problem statement and the build's differences from the plan folded in. Each change has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`. `AGENTS.md` points to the spec first, and `docs/REVIEW.md` flags code the spec doesn't describe.
+- Harness: `docs/STANDARDS.md` written: ten coding standards for this repo.
 
 ## Differences from the plan
 
