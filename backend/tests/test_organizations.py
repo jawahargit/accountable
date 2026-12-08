@@ -29,7 +29,9 @@ def test_each_column_sorts_both_ways(client: TestClient) -> None:
     deal(client, b["id"], value_cents=500)
     for sort in ("name", "industry", "website", "contacts", "open_deals", "open_value", "created_at"):
         asc = [o["id"] for o in client.get("/api/organizations", params={"sort": sort, "order": "asc"}).json()["items"]]
-        desc = [o["id"] for o in client.get("/api/organizations", params={"sort": sort, "order": "desc"}).json()["items"]]
+        desc = [
+            o["id"] for o in client.get("/api/organizations", params={"sort": sort, "order": "desc"}).json()["items"]
+        ]
         assert sorted(asc) == sorted(desc) == sorted([a["id"], b["id"]])
         if sort not in ("contacts", "created_at"):
             assert asc == list(reversed(desc)), sort

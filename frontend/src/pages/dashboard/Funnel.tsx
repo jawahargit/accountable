@@ -46,10 +46,25 @@ export function Funnel({ bands }: { bands: FunnelBand[] }) {
               fill={b.stage === "negotiation" ? s.header : s.color}
               strokeLinejoin="round"
             />
-            <text x={FUNNEL_WIDTH / 2} y={y + 25} textAnchor="middle" fontFamily="Instrument Sans" fontWeight={700} fontSize={14} fill={ink}>
+            <text
+              x={FUNNEL_WIDTH / 2}
+              y={y + 25}
+              textAnchor="middle"
+              fontFamily="Instrument Sans"
+              fontWeight={700}
+              fontSize={14}
+              fill={ink}
+            >
               {s.name} · {money(b.value_cents)}
             </text>
-            <text x={FUNNEL_WIDTH / 2} y={y + 43} textAnchor="middle" fontFamily="JetBrains Mono" fontSize={11} fill={ink}>
+            <text
+              x={FUNNEL_WIDTH / 2}
+              y={y + 43}
+              textAnchor="middle"
+              fontFamily="JetBrains Mono"
+              fontSize={11}
+              fill={ink}
+            >
               {plural(b.count, "deal")} · {shortMoney(b.expected_cents)} expected
             </text>
           </g>

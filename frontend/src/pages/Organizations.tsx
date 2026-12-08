@@ -34,11 +34,37 @@ export function Organizations() {
   const columns = useMemo<Col<Organization>[]>(
     () => [
       { id: "name", header: "Name", sortKey: "name", cell: (o) => <span className="strong">{o.name}</span> },
-      { id: "industry", header: "Industry", sortKey: "industry", cell: (o) => o.industry ?? <span className="muted">—</span> },
+      {
+        id: "industry",
+        header: "Industry",
+        sortKey: "industry",
+        cell: (o) => o.industry ?? <span className="muted">—</span>,
+      },
       { id: "website", header: "Website", sortKey: "website", cell: (o) => <WebsiteLink url={o.website} /> },
-      { id: "contacts", header: "Contacts", sortKey: "contacts", align: "right", className: () => "money", cell: (o) => o.contact_count },
-      { id: "open_deals", header: "Open deals", sortKey: "open_deals", align: "right", className: () => "money", cell: (o) => o.open_deal_count },
-      { id: "open_value", header: "Open pipeline value", sortKey: "open_value", align: "right", className: () => "money", cell: (o) => money(o.open_value_cents) },
+      {
+        id: "contacts",
+        header: "Contacts",
+        sortKey: "contacts",
+        align: "right",
+        className: () => "money",
+        cell: (o) => o.contact_count,
+      },
+      {
+        id: "open_deals",
+        header: "Open deals",
+        sortKey: "open_deals",
+        align: "right",
+        className: () => "money",
+        cell: (o) => o.open_deal_count,
+      },
+      {
+        id: "open_value",
+        header: "Open pipeline value",
+        sortKey: "open_value",
+        align: "right",
+        className: () => "money",
+        cell: (o) => money(o.open_value_cents),
+      },
     ],
     [],
   );
@@ -77,10 +103,20 @@ export function Organizations() {
         onRowClick={(o) => navigate(`/organizations/${o.id}`)}
         rowActions={(o) => (
           <>
-            <button type="button" className="icon-btn" aria-label={`Edit ${o.name}`} onClick={() => setForm({ org: o })}>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`Edit ${o.name}`}
+              onClick={() => setForm({ org: o })}
+            >
               <Pencil size={15} />
             </button>
-            <button type="button" className="icon-btn danger" aria-label={`Delete ${o.name}`} onClick={() => setDeleting(o.id)}>
+            <button
+              type="button"
+              className="icon-btn danger"
+              aria-label={`Delete ${o.name}`}
+              onClick={() => setDeleting(o.id)}
+            >
               <TrashIcon size={15} />
             </button>
           </>

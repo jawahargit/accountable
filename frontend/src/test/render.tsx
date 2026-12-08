@@ -24,7 +24,10 @@ export function mockFetch(handler: (method: string, path: string, body: unknown)
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     const result = handler(method, url, body);
     if (result instanceof Response) return result;
-    return new Response(JSON.stringify(result ?? null), { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify(result ?? null), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   });
   vi.stubGlobal("fetch", fn);
   return fn;

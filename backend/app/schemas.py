@@ -9,12 +9,11 @@ from urllib.parse import urlparse
 from email_validator import EmailNotValidError, validate_email
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
-from .rules import INDUSTRIES
+from .rules import Industry
 
 Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 Status = Literal["lead", "qualified", "customer"]
 ActivityType = Literal["note", "call", "email", "meeting"]
-Industry = Literal[tuple(INDUSTRIES)]  # type: ignore[valid-type]
 
 MAX_VALUE_CENTS = 10_000_000_000_00  # ten billion dollars
 
@@ -34,7 +33,7 @@ def _check_website(v: str | None) -> str | None:
     if v is None:
         return None
     lower = v.lower()
-    if not (lower.startswith("http://") or lower.startswith("https://")):
+    if not lower.startswith(("http://", "https://")):
         raise ValueError("Enter a web address starting with http:// or https://.")
     parsed = urlparse(v)
     if not parsed.netloc or any(c.isspace() for c in v):
@@ -51,12 +50,15 @@ def _check_email(v: str | None) -> str | None:
         raise ValueError("Enter a valid email address, such as jane@example.com.") from None
 
 
-def RequiredText(n: int):  # noqa: N802
-    return Annotated[str, BeforeValidator(_strip), StringConstraints(min_length=1, max_length=n)]
-
-
-def OptionalText(n: int):  # noqa: N802
-    return Annotated[Annotated[str, StringConstraints(max_length=n)] | None, BeforeValidator(_blank_to_none)]
+# Text fields by their longest allowed length. Required text is trimmed and can't be empty;
+# optional text is trimmed and a blank one is saved as null.
+RequiredText100 = Annotated[str, BeforeValidator(_strip), StringConstraints(min_length=1, max_length=100)]
+RequiredText200 = Annotated[str, BeforeValidator(_strip), StringConstraints(min_length=1, max_length=200)]
+RequiredText5000 = Annotated[str, BeforeValidator(_strip), StringConstraints(min_length=1, max_length=5000)]
+OptionalText50 = Annotated[Annotated[str, StringConstraints(max_length=50)] | None, BeforeValidator(_blank_to_none)]
+OptionalText100 = Annotated[Annotated[str, StringConstraints(max_length=100)] | None, BeforeValidator(_blank_to_none)]
+OptionalText200 = Annotated[Annotated[str, StringConstraints(max_length=200)] | None, BeforeValidator(_blank_to_none)]
+OptionalText5000 = Annotated[Annotated[str, StringConstraints(max_length=5000)] | None, BeforeValidator(_blank_to_none)]
 
 
 Website = Annotated[
@@ -69,7 +71,7 @@ Email = Annotated[
     BeforeValidator(_blank_to_none),
     AfterValidator(_check_email),
 ]
-OptionalIndustry = Annotated[Industry | None, BeforeValidator(_blank_to_none)]  # type: ignore[valid-type]
+OptionalIndustry = Annotated[Industry | None, BeforeValidator(_blank_to_none)]
 Money = Annotated[int, Field(ge=0, le=MAX_VALUE_CENTS)]
 Percent = Annotated[int, Field(ge=0, le=100)]
 
@@ -84,7 +86,7 @@ class PatchModel(Strict):
     not_null: ClassVar[tuple[str, ...]] = ()
 
     @model_validator(mode="after")
-    def _required_not_null(self):  # noqa: ANN202
+    def _required_not_null(self):
         for name in self.not_null:
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name.replace('_', ' ').capitalize()} is required.")
@@ -95,18 +97,18 @@ class PatchModel(Strict):
 
 
 class OrganizationIn(Strict):
-    name: RequiredText(200)
+    name: RequiredText200
     website: Website = None
     industry: OptionalIndustry = None
-    notes: OptionalText(5000) = None
+    notes: OptionalText5000 = None
 
 
 class OrganizationPatch(PatchModel):
     not_null = ("name",)
-    name: RequiredText(200) | None = None
+    name: RequiredText200 | None = None
     website: Website = None
     industry: OptionalIndustry = None
-    notes: OptionalText(5000) = None
+    notes: OptionalText5000 = None
 
 
 class Organization(BaseModel):
@@ -127,22 +129,22 @@ class Organization(BaseModel):
 
 
 class ContactIn(Strict):
-    first_name: RequiredText(100)
-    last_name: OptionalText(100) = None
+    first_name: RequiredText100
+    last_name: OptionalText100 = None
     email: Email = None
-    phone: OptionalText(50) = None
-    job_title: OptionalText(200) = None
+    phone: OptionalText50 = None
+    job_title: OptionalText200 = None
     organization_id: int | None = None
     status: Status = "lead"
 
 
 class ContactPatch(PatchModel):
     not_null = ("first_name", "status")
-    first_name: RequiredText(100) | None = None
-    last_name: OptionalText(100) = None
+    first_name: RequiredText100 | None = None
+    last_name: OptionalText100 = None
     email: Email = None
-    phone: OptionalText(50) = None
-    job_title: OptionalText(200) = None
+    phone: OptionalText50 = None
+    job_title: OptionalText200 = None
     organization_id: int | None = None
     status: Status | None = None
 
@@ -166,7 +168,7 @@ class Contact(BaseModel):
 
 
 class DealIn(Strict):
-    name: RequiredText(200)
+    name: RequiredText200
     organization_id: int
     main_contact_id: int | None = None
     stage: Stage = "new"
@@ -177,7 +179,7 @@ class DealIn(Strict):
 
 class DealPatch(PatchModel):
     not_null = ("name", "organization_id", "stage", "value_cents", "probability", "close_date")
-    name: RequiredText(200) | None = None
+    name: RequiredText200 | None = None
     organization_id: int | None = None
     main_contact_id: int | None = None
     stage: Stage | None = None
@@ -217,13 +219,13 @@ class ActivityIn(Strict):
     type: ActivityType
     contact_id: int | None = None
     deal_id: int | None = None
-    description: RequiredText(5000)
+    description: RequiredText5000
     occurred_at: datetime | None = None
     follow_up_date: date | None = None
     done: bool = False
 
     @model_validator(mode="after")
-    def _one_parent(self):  # noqa: ANN202
+    def _one_parent(self):
         if (self.contact_id is None) == (self.deal_id is None):
             raise ValueError("An activity relates to exactly one contact or one deal.")
         return self
@@ -232,7 +234,7 @@ class ActivityIn(Strict):
 class ActivityPatch(PatchModel):
     not_null = ("type", "description", "occurred_at", "done")
     type: ActivityType | None = None
-    description: RequiredText(5000) | None = None
+    description: RequiredText5000 | None = None
     occurred_at: datetime | None = None
     follow_up_date: date | None = None
     done: bool | None = None

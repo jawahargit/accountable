@@ -37,7 +37,12 @@ describe("OrganizationForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add organization" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const [, init] = fetch.mock.calls.find(([, i]) => (i as RequestInit)?.method === "POST")!;
-    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ name: "Acme", website: null, industry: "Retail", notes: null });
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      name: "Acme",
+      website: null,
+      industry: "Retail",
+      notes: null,
+    });
   });
 
   it("closing with unsaved changes asks first", async () => {

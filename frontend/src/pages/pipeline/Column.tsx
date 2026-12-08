@@ -24,7 +24,10 @@ export function Column({
   const open = isOpen(column.stage);
   return (
     <section ref={setNodeRef} className="col" data-testid={`column-${column.stage}`} aria-label={`${s.name} column`}>
-      <header style={{ background: s.header, color: s.headerInk }} className={s.headerInk === "#FFFFFF" ? "dark" : undefined}>
+      <header
+        style={{ background: s.header, color: s.headerInk }}
+        className={s.headerInk === "#FFFFFF" ? "dark" : undefined}
+      >
         <div className="n">
           <h2>{s.name}</h2>
           <span data-testid="count">{column.count}</span>

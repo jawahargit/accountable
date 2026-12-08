@@ -23,14 +23,16 @@ const common = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ];
-const devPolicy = [
-  ...common,
-  "script-src 'self' 'unsafe-inline'",
-  `connect-src 'self' ws://localhost:${webPort}`,
-].join("; ");
+const devPolicy = [...common, "script-src 'self' 'unsafe-inline'", `connect-src 'self' ws://localhost:${webPort}`].join(
+  "; ",
+);
 const buildPolicy = [...common, "script-src 'self'", "connect-src 'self'"].join("; ");
 
-const frameHeaders = { "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
+const frameHeaders = {
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+};
 
 // Puts the strict policy into the built index.html too, so it applies however the files are served.
 function strictPolicyInBuild(): Plugin {
@@ -39,7 +41,7 @@ function strictPolicyInBuild(): Plugin {
     apply: "build",
     transformIndexHtml: (html) =>
       html.replace(
-        "<meta charset=\"utf-8\" />",
+        '<meta charset="utf-8" />',
         `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${buildPolicy.replace("; frame-ancestors 'none'", "")}" />`,
       ),
   };
@@ -71,5 +73,14 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     css: false,
     include: ["src/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      // main.tsx only mounts the app; the test helpers aren't app code.
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/main.tsx", "src/**/*.d.ts"],
+      reporter: ["text-summary", "text"],
+      skipFull: true,
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 });

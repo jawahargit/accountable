@@ -67,9 +67,7 @@ def _install_error_handlers(app: FastAPI) -> None:
         detail = first["message"]
         if first["field"] and first["field"] not in ("",):
             detail = f"{first['field'].replace('_', ' ').capitalize()}: {first['message']}"
-        return JSONResponse(
-            status_code=422, content={"detail": detail, "field": first["field"], "errors": errors}
-        )
+        return JSONResponse(status_code=422, content={"detail": detail, "field": first["field"], "errors": errors})
 
     @app.exception_handler(RuleError)
     async def rule(_req: Request, exc: RuleError) -> JSONResponse:
@@ -88,9 +86,7 @@ def _install_error_handlers(app: FastAPI) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     if settings.test_mode and settings.is_default_db:
-        raise RuntimeError(
-            "ACCOUNTABLE_TEST=1 is set on the real database. Point ACCOUNTABLE_DB at a test database."
-        )
+        raise RuntimeError("ACCOUNTABLE_TEST=1 is set on the real database. Point ACCOUNTABLE_DB at a test database.")
 
     engine = db.make_engine(settings.db_path)
 

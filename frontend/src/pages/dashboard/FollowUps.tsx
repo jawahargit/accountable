@@ -33,7 +33,12 @@ export function FollowUps({ items, today }: { items: Activity[]; today: Date }) 
       {items.map((a) => {
         const overdue = a.follow_up_state === "overdue";
         return (
-          <li key={a.id} className={`item ${overdue ? "late" : ""}`} data-testid="follow-up" data-state={a.follow_up_state ?? ""}>
+          <li
+            key={a.id}
+            className={`item ${overdue ? "late" : ""}`}
+            data-testid="follow-up"
+            data-state={a.follow_up_state ?? ""}
+          >
             <input
               type="checkbox"
               className="done-box"

@@ -19,4 +19,16 @@ Each change has its own folder, `docs/changes/<branch name>/`, named after its g
 
 Read only the current change's folder: the one named after the branch you're on. The other folders are history; the spec already describes what they did.
 
+## Checks
+
+`npm run check` must pass before a change is done. It fails if any of these fails:
+
+- gitleaks over every branch's history and the working folder (the git-ignored `.env` is allowed)
+- Prettier, ESLint (recommended TypeScript, React Hooks and accessibility rules) and tsc for the frontend
+- ruff format, ruff check and ty for the backend
+- A cyclomatic complexity of at most 15 per function (ESLint's `complexity`, ruff's C901)
+- `npm test`, with at least 80% unit test coverage on each side (lines, statements, functions and branches for the frontend)
+
+`npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Fix what a check finds; don't weaken a rule or skip a check without asking.
+
 Update `docs/STATUS.md` when you finish a piece of work

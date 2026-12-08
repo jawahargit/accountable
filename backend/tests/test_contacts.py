@@ -5,7 +5,15 @@ from .conftest import contact, deal, org
 
 def test_create_read_update_delete(client: TestClient) -> None:
     o = org(client)
-    c = contact(client, "Jane", last_name="Cho", email="Jane.Cho@Example.com", phone="+1 555", job_title="CFO", organization_id=o["id"])
+    c = contact(
+        client,
+        "Jane",
+        last_name="Cho",
+        email="Jane.Cho@Example.com",
+        phone="+1 555",
+        job_title="CFO",
+        organization_id=o["id"],
+    )
     assert c["name"] == "Jane Cho" and c["status"] == "lead" and c["organization_name"] == "Acme Ltd"
     assert c["email"] == "Jane.Cho@example.com"  # the domain is normalised by the email validator
     r = client.patch(f"/api/contacts/{c['id']}", json={"status": "customer", "phone": ""})
@@ -16,7 +24,15 @@ def test_create_read_update_delete(client: TestClient) -> None:
 
 def test_search_by_each_column_ignoring_capitals(client: TestClient) -> None:
     o = org(client, "Meridian Health")
-    contact(client, "Priya", last_name="Natarajan", email="priya@meridian.example", phone="555 0101", job_title="Practice Manager", organization_id=o["id"])
+    contact(
+        client,
+        "Priya",
+        last_name="Natarajan",
+        email="priya@meridian.example",
+        phone="555 0101",
+        job_title="Practice Manager",
+        organization_id=o["id"],
+    )
     contact(client, "Tom", last_name="Brennan")
     for q in ("PRIYA", "natarajan", "priya natarajan", "meridian.example", "0101", "practice", "meridian health"):
         names = [c["name"] for c in client.get("/api/contacts", params={"q": q}).json()["items"]]
@@ -29,7 +45,9 @@ def test_each_column_sorts_both_ways(client: TestClient) -> None:
     contact(client, "Ben", email="a@x.example", phone="2", job_title="A", organization_id=a["id"], status="customer")
     for sort in ("name", "organization", "job_title", "email", "phone", "status"):
         asc = [c["first_name"] for c in client.get("/api/contacts", params={"sort": sort}).json()["items"]]
-        desc = [c["first_name"] for c in client.get("/api/contacts", params={"sort": sort, "order": "desc"}).json()["items"]]
+        desc = [
+            c["first_name"] for c in client.get("/api/contacts", params={"sort": sort, "order": "desc"}).json()["items"]
+        ]
         assert asc == list(reversed(desc)), sort
     assert [c["first_name"] for c in client.get("/api/contacts").json()["items"]] == ["anna", "Ben"]
     assert client.get("/api/contacts", params={"sort": "password"}).status_code == 422

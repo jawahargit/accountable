@@ -7,13 +7,17 @@ import { z } from "zod";
 
 import { useRecordOptions, useSaveActivity } from "../api/hooks";
 import type { Activity, ActivityType } from "../api/types";
-import { Field, applyServerError, blank } from "../forms/common";
+import { Field, FormFooter, applyServerError, blank } from "../forms/common";
 import { isoDateTime, parseDateTime } from "../lib/format";
-import { FormDialog, useRequestClose } from "./Dialog";
+import { FormDialog } from "./Dialog";
 
 export const activitySchema = z.object({
   type: z.enum(["note", "call", "email", "meeting"]),
-  description: z.string().trim().min(1, "Describe what happened or needs to happen.").max(5000, "Use 5,000 characters or fewer."),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Describe what happened or needs to happen.")
+    .max(5000, "Use 5,000 characters or fewer."),
   occurred_at: z.string().min(1, "Enter when it happened."),
   follow_up_date: z.string(),
   done: z.boolean(),
@@ -35,7 +39,12 @@ function parseTarget(value: string): Target | null {
   return kind === "deal" ? { deal_id: Number(id) } : { contact_id: Number(id) };
 }
 
-export const TYPE_LABEL: Record<ActivityType, string> = { note: "Note", call: "Call", email: "Email", meeting: "Meeting" };
+export const TYPE_LABEL: Record<ActivityType, string> = {
+  note: "Note",
+  call: "Call",
+  email: "Email",
+  meeting: "Meeting",
+};
 
 export function ActivityForm({
   open,
@@ -87,7 +96,6 @@ function ActivityFields({
   const save = useSaveActivity();
   const pick = !target && !activity;
   const options = useRecordOptions(pick);
-  const requestClose = useRequestClose();
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState, watch } = form;
   const e = formState.errors;
@@ -157,9 +165,14 @@ function ActivityFields({
           <input id="a-when" type="datetime-local" {...register("occurred_at")} aria-invalid={!!e.occurred_at} />
         </Field>
         <Field label="Description" htmlFor="a-desc" required error={e.description?.message} wide>
-          <textarea id="a-desc" autoFocus {...register("description")} aria-invalid={!!e.description} />
+          <textarea id="a-desc" data-autofocus {...register("description")} aria-invalid={!!e.description} />
         </Field>
-        <Field label="Follow-up date" htmlFor="a-follow" error={e.follow_up_date?.message} hint="Shows on the dashboard until it's marked done.">
+        <Field
+          label="Follow-up date"
+          htmlFor="a-follow"
+          error={e.follow_up_date?.message}
+          hint="Shows on the dashboard until it's marked done."
+        >
           <input id="a-follow" type="date" {...register("follow_up_date")} />
         </Field>
         {activity && followUp ? (
@@ -171,19 +184,11 @@ function ActivityFields({
           </div>
         ) : null}
       </div>
-      {formError ? (
-        <div className="form-error" role="alert" style={{ marginTop: 16 }}>
-          {formError}
-        </div>
-      ) : null}
-      <div className="dialog-foot">
-        <button type="button" className="btn secondary" onClick={requestClose}>
-          Cancel
-        </button>
-        <button type="submit" className="btn primary" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : activity ? "Save activity" : "Log activity"}
-        </button>
-      </div>
+      <FormFooter
+        error={formError}
+        pending={save.isPending}
+        submitLabel={activity ? "Save activity" : "Log activity"}
+      />
     </form>
   );
 }

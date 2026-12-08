@@ -15,11 +15,14 @@ Open <http://localhost:5173>. The first start creates `data/accountable.db` and 
 |---|---|
 | `npm run dev` | Starts the backend (port 8000) and the frontend (port 5173), on this computer only |
 | `npm run seed` | Resets the data to fresh sample data. Works while the app is running; refresh the browser afterwards |
+| `npm run check` | Every check: secrets (gitleaks), formatting, lint, types, complexity, then `npm test` with coverage. Must pass before a change is done |
+| `npm run check:quick` | The same without the end-to-end tests, in about half a minute |
+| `npm run format` | Fixes the formatting of the frontend (Prettier) and the backend (ruff) |
 | `npm test` | Backend tests, then frontend tests, then the end-to-end tests in Chrome. They start their own servers on ports 8100 and 5174 with their own database (`data/test.db`), so they never touch your data |
-| `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e` | One kind of test at a time |
+| `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e` | One kind of test at a time. The unit tests fail below 80% coverage |
 | `npm run audit` | Checks the npm and Python libraries for known security problems. Needs the internet |
 
-The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 8100 and 5174 for the tests) are taken, the command stops with a message rather than using another port.
+`npm run check` needs [gitleaks](https://github.com/gitleaks/gitleaks) (`brew install gitleaks` on a Mac). The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 8100 and 5174 for the tests) are taken, the command stops with a message rather than using another port.
 
 ## Done
 
@@ -35,6 +38,10 @@ The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 
   - Checked: the built app runs under the strict Content-Security-Policy with no console errors, both servers listen on loopback only, and screenshots at 1440 pixels were compared by eye with the mockup.
 - Harness: docs reorganized for future changes. `docs/spec.md` now describes the whole product as it stands, with the problem statement and the build's differences from the plan folded in. Each change has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`. `AGENTS.md` points to the spec first, and `docs/REVIEW.md` flags code the spec doesn't describe.
 - Harness: `docs/STANDARDS.md` written: ten coding standards for this repo.
+- Harness: `npm run check`, `npm run check:quick` and `npm run format`, listed in `AGENTS.md`. Fixing what the checks found:
+  - Backend: ruff formatting; ty's type errors fixed (named text types in `schemas.py` in place of functions, `Industry` as a real `Literal` in `rules.py`, one `insert_id` helper for new rows, a `Month` type on the dashboard); `seed()` split into steps, with its sample data byte-for-byte the same as before.
+  - Frontend: Prettier formatting; a shared `FormFooter` in place of four copies, and `RecordActions`, `DealMiniList` and `isNotFound` shared by the record pages; forms and record pages split below a complexity of 15; no refs written during render (`SearchBox`, `Board`); the deal card says it's a button; dialogs focus the field marked `data-autofocus` instead of using `autoFocus`.
+  - Tests: frontend coverage from 47% to 92% of lines, with page tests on a small fake backend (`frontend/src/test/fakeApi.ts`). Now 109 backend tests (97% coverage), 104 frontend tests and 44 end-to-end tests, all passing in `npm run check`.
 
 ## Differences from the plan
 
@@ -45,6 +52,10 @@ The end-to-end tests use the installed Google Chrome. If ports 8000 or 5173 (or 
 - **Dev server address:** Vite resolves `localhost` to `127.0.0.1` first (in `vite.config.ts`). Without that, Node bound it to IPv6 `[::1]` only, and browsers that tried `127.0.0.1` couldn't connect. The test frontend passes `--bypass-lock` so `npm test` can run while `npm run dev` is open.
 - **Close dates of Won and Lost deals:** the spec says a closed deal's close date is the actual one, so it can't be after today. The server refuses a future date on a Won or Lost deal, and the deal form starts a new Won or Lost deal at today. Without this, a deal added from the Won column defaulted to a month ahead and was left out of the dashboard's revenue and win rate (found in review against `docs/REVIEW.md`).
 - **Sample data:** won deals grow steadily through the year, so the revenue line shows a trend rather than random spikes.
+
+- **TypeScript 6.0, not 7.0:** typescript-eslint (8.75, the latest) works only with TypeScript up to 6.0, because TypeScript 7 has no JavaScript API yet. The frontend is pinned to `~6.0.3` for both tsc and ESLint; move back to 7 when typescript-eslint supports it.
+- **ruff and FastAPI:** ruff's bugbear rule B008 is told that FastAPI's `Depends` and `Query` are safe as default arguments (they're FastAPI's own pattern), rather than switched off.
+- **gitleaks** skips git-ignored folders that aren't the repo's own (installed libraries, builds, local databases, caches and test output) as well as `.env`; see `.gitleaks.toml`.
 
 ## Still to do
 

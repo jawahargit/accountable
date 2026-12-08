@@ -18,30 +18,24 @@ act_deal_org = organizations.alias("act_deal_org")
 act_contact_org = organizations.alias("act_contact_org")
 
 
-def full_name(table) -> Any:  # noqa: ANN001
+def full_name(table) -> Any:
     return func.trim(table.c.first_name + literal(" ") + func.coalesce(table.c.last_name, ""))
 
 
-def stage_order(column) -> Any:  # noqa: ANN001
+def stage_order(column) -> Any:
     return case({s: i for i, s in enumerate(rules.STAGES)}, value=column)
 
 
 is_open_deal = deals.c.stage.in_(rules.OPEN_STAGES)
-expected_expr = case(
-    (is_open_deal, func.round(deals.c.value_cents * deals.c.probability / 100.0)), else_=0
-)
+expected_expr = case((is_open_deal, func.round(deals.c.value_cents * deals.c.probability / 100.0)), else_=0)
 
 
 # Organizations
 
-_contact_count = (
-    select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
-)
+_contact_count = select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
 _deal_count = select(func.count()).where(deals.c.organization_id == organizations.c.id).scalar_subquery()
 _open_deal_count = (
-    select(func.count())
-    .where(and_(deals.c.organization_id == organizations.c.id, is_open_deal))
-    .scalar_subquery()
+    select(func.count()).where(and_(deals.c.organization_id == organizations.c.id, is_open_deal)).scalar_subquery()
 )
 _open_value = (
     select(func.coalesce(func.sum(deals.c.value_cents), 0))

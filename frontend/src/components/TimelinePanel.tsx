@@ -51,7 +51,12 @@ export function TimelinePanel({ kind, id, name }: { kind: "contacts" | "deals"; 
 
       {logging ? <ActivityForm open target={target} targetName={name} onClose={() => setLogging(false)} /> : null}
       {editing ? <ActivityForm open target={target} activity={editing} onClose={() => setEditing(null)} /> : null}
-      <Dialog open={deleting !== null} onOpenChange={(o) => (o ? undefined : setDeleting(null))} title="Delete activity" narrow>
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(o) => (o ? undefined : setDeleting(null))}
+        title="Delete activity"
+        narrow
+      >
         <p>Delete “{deleting?.description}”? This can't be undone.</p>
         {remove.error ? (
           <div style={{ marginTop: 12 }}>

@@ -106,7 +106,12 @@ export function Timeline({
               <span />
             ) : (
               <div className="entry-actions">
-                <button type="button" className="icon-btn" aria-label={`Edit "${a.description}"`} onClick={() => onEdit?.(a)}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={`Edit "${a.description}"`}
+                  onClick={() => onEdit?.(a)}
+                >
                   <Pencil size={15} />
                 </button>
                 <button

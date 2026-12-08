@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Literal
+from typing import Literal, get_args
 
 STAGES = ["new", "qualified", "proposal", "negotiation", "won", "lost"]
 OPEN_STAGES = ["new", "qualified", "proposal", "negotiation"]
@@ -21,7 +21,7 @@ USUAL_PROBABILITY = {"new": 10, "qualified": 20, "proposal": 40, "negotiation": 
 CONTACT_STATUSES = ["lead", "qualified", "customer"]
 ACTIVITY_TYPES = ["note", "call", "email", "meeting"]
 STAGE_CHANGE = "stage_change"
-INDUSTRIES = [
+Industry = Literal[
     "Software",
     "Manufacturing",
     "Retail",
@@ -34,6 +34,7 @@ INDUSTRIES = [
     "Construction",
     "Other",
 ]
+INDUSTRIES: list[str] = list(get_args(Industry))
 
 UPCOMING_DAYS = 14
 BOARD_CLOSED_DAYS = 90
@@ -70,9 +71,7 @@ def expected_revenue(value_cents: int, probability: int, stage: str) -> int:
     return round(value_cents * probability / 100)
 
 
-def follow_up_state(
-    follow_up_date: date | None, done: bool, today: date
-) -> Literal["overdue", "upcoming"] | None:
+def follow_up_state(follow_up_date: date | None, done: bool, today: date) -> Literal["overdue", "upcoming"] | None:
     if follow_up_date is None or done:
         return None
     if follow_up_date < today:
@@ -96,10 +95,8 @@ def stage_change_text(old: str, new: str) -> str:
 
 def position_between(above: float | None, below: float | None) -> float:
     """A position for a card dropped between two neighbours (either may be missing)."""
-    if above is None and below is None:
-        return POSITION_STEP
     if above is None:
-        return below - POSITION_STEP  # type: ignore[operator]
+        return POSITION_STEP if below is None else below - POSITION_STEP
     if below is None:
         return above + POSITION_STEP
     return (above + below) / 2

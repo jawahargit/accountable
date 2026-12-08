@@ -10,7 +10,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
-from ..db import activities, contacts, deals, organizations
+from ..db import activities, contacts, deals, insert_id, organizations
 from ..deps import get_conn, get_now, get_today
 from ..listing import ListParams, list_params, page_response, run_list
 from ..queries import activity_out, activity_select, contact_out, contact_select, full_name, newest_first
@@ -97,11 +97,12 @@ def create_contact(body: ContactIn, conn: Connection = Depends(get_conn), now: d
     _check_email(conn, body.email)
     _check_org(conn, body.organization_id)
     try:
-        new_id = conn.execute(
+        new_id = insert_id(
+            conn,
             contacts.insert().values(
                 **body.model_dump(), email_key=normalise(body.email), created_at=now, updated_at=now
-            )
-        ).inserted_primary_key[0]
+            ),
+        )
     except IntegrityError:
         raise RuleError("Another contact already has this email.", field="email") from None
     return load(conn, new_id)
@@ -145,9 +146,7 @@ def _impact(conn: Connection, contact_id: int) -> dict:
     if acts:
         parts.append(f"Their {acts} {'activity' if acts == 1 else 'activities'} will be deleted.")
     if deal_count:
-        parts.append(
-            f"{deal_count} {'deal' if deal_count == 1 else 'deals'} will be kept with no main contact."
-        )
+        parts.append(f"{deal_count} {'deal' if deal_count == 1 else 'deals'} will be kept with no main contact.")
     if not acts and not deal_count:
         parts.append("Nothing else is linked to them.")
     return {
@@ -167,7 +166,6 @@ def contact_delete_impact(contact_id: int, conn: Connection = Depends(get_conn))
 def delete_contact(contact_id: int, conn: Connection = Depends(get_conn)) -> None:
     load(conn, contact_id)
     conn.execute(contacts.delete().where(contacts.c.id == contact_id))
-    return None
 
 
 @router.get("/{contact_id}/timeline")

@@ -6,8 +6,8 @@ import { z } from "zod";
 
 import { useSaveOrganization } from "../api/hooks";
 import { INDUSTRIES, type Organization } from "../api/types";
-import { FormDialog, useRequestClose } from "../components/Dialog";
-import { Field, WEB_RE, applyServerError, blank } from "./common";
+import { FormDialog } from "../components/Dialog";
+import { Field, FormFooter, WEB_RE, applyServerError, blank } from "./common";
 
 export const organizationSchema = z.object({
   name: z.string().trim().min(1, "Enter the organization's name.").max(200, "Use 200 characters or fewer."),
@@ -66,7 +66,6 @@ function OrganizationFields({
   onSaved?: (o: Organization) => void;
 }) {
   const save = useSaveOrganization();
-  const requestClose = useRequestClose();
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState } = form;
   const e = formState.errors;
@@ -76,7 +75,12 @@ function OrganizationFields({
     save.mutate(
       {
         id: organization?.id,
-        data: { name: v.name.trim(), website: blank(v.website), industry: (blank(v.industry) as never) ?? null, notes: blank(v.notes) },
+        data: {
+          name: v.name.trim(),
+          website: blank(v.website),
+          industry: (blank(v.industry) as never) ?? null,
+          notes: blank(v.notes),
+        },
       },
       {
         onSuccess: (saved) => {
@@ -93,7 +97,7 @@ function OrganizationFields({
     <form onSubmit={submit} noValidate>
       <div className="form-grid">
         <Field label="Name" htmlFor="org-name" required error={e.name?.message} wide>
-          <input id="org-name" autoFocus {...register("name")} aria-invalid={!!e.name} />
+          <input id="org-name" data-autofocus {...register("name")} aria-invalid={!!e.name} />
         </Field>
         <Field label="Website" htmlFor="org-website" error={e.website?.message}>
           <input id="org-website" placeholder="https://" {...register("website")} aria-invalid={!!e.website} />
@@ -112,19 +116,11 @@ function OrganizationFields({
           <textarea id="org-notes" {...register("notes")} />
         </Field>
       </div>
-      {formError ? (
-        <div className="form-error" role="alert" style={{ marginTop: 16 }}>
-          {formError}
-        </div>
-      ) : null}
-      <div className="dialog-foot">
-        <button type="button" className="btn secondary" onClick={requestClose}>
-          Cancel
-        </button>
-        <button type="submit" className="btn primary" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : organization ? "Save organization" : "Add organization"}
-        </button>
-      </div>
+      <FormFooter
+        error={formError}
+        pending={save.isPending}
+        submitLabel={organization ? "Save organization" : "Add organization"}
+      />
     </form>
   );
 }

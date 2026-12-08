@@ -67,7 +67,11 @@ export function StageBadge({ stage }: { stage: Stage }) {
 }
 
 const STATUS_LABEL: Record<ContactStatus, string> = { lead: "Lead", qualified: "Qualified", customer: "Customer" };
-const STATUS_TONE: Record<ContactStatus, string> = { lead: "lead", qualified: "qualified-status", customer: "customer" };
+const STATUS_TONE: Record<ContactStatus, string> = {
+  lead: "lead",
+  qualified: "qualified-status",
+  customer: "customer",
+};
 
 export function StatusBadge({ status }: { status: ContactStatus }) {
   return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>;

@@ -4,12 +4,29 @@ import { applyMove, canDrop, neighbours } from "./moves";
 
 const TODAY = "2026-12-02";
 let next = 1;
-function card(stage: Stage, value: number, probability = STAGES.find((s) => s.key === stage)!.probability, close = "2027-01-10"): Deal {
+function card(
+  stage: Stage,
+  value: number,
+  probability = STAGES.find((s) => s.key === stage)!.probability,
+  close = "2027-01-10",
+): Deal {
   const id = next++;
   return {
-    id, name: `D${id}`, organization_id: 1, organization_name: "Acme", main_contact_id: null, main_contact_name: null,
-    stage, value_cents: value, probability, expected_cents: ["won", "lost"].includes(stage) ? 0 : Math.round((value * probability) / 100),
-    close_date: close, late: false, position: id, created_at: "", updated_at: "",
+    id,
+    name: `D${id}`,
+    organization_id: 1,
+    organization_name: "Acme",
+    main_contact_id: null,
+    main_contact_name: null,
+    stage,
+    value_cents: value,
+    probability,
+    expected_cents: ["won", "lost"].includes(stage) ? 0 : Math.round((value * probability) / 100),
+    close_date: close,
+    late: false,
+    position: id,
+    created_at: "",
+    updated_at: "",
   };
 }
 function board(cards: Partial<Record<Stage, Deal[]>>): Pipeline {
@@ -18,7 +35,10 @@ function board(cards: Partial<Record<Stage, Deal[]>>): Pipeline {
       const cs = cards[s.key] ?? [];
       return { stage: s.key, name: s.name, count: cs.length, total_cents: 0, expected_cents: 0, cards: cs };
     }),
-    open_deals: 0, open_value_cents: 0, open_expected_cents: 0, closed_since: "2026-09-03",
+    open_deals: 0,
+    open_value_cents: 0,
+    open_expected_cents: 0,
+    closed_since: "2026-09-03",
   };
 }
 const col = (p: Pipeline, s: Stage) => p.columns.find((c) => c.stage === s)!;
@@ -47,7 +67,9 @@ describe("neighbours", () => {
 
 describe("applyMove", () => {
   it("lands a card exactly where it was dropped in another column", () => {
-    const a = card("new", 1_000_000), q1 = card("qualified", 100), q2 = card("qualified", 200);
+    const a = card("new", 1_000_000),
+      q1 = card("qualified", 100),
+      q2 = card("qualified", 200);
     const r = applyMove(board({ new: [a], qualified: [q1, q2] }), a.id, "qualified", 1, TODAY)!;
     expect(ids(r.next, "qualified")).toEqual([q1.id, a.id, q2.id]);
     expect(ids(r.next, "new")).toEqual([]);
@@ -62,9 +84,17 @@ describe("applyMove", () => {
     const [a, b, c] = [card("proposal", 1), card("proposal", 2), card("proposal", 3)];
     const p = board({ proposal: [a, b, c] });
     expect(ids(applyMove(p, c.id, "proposal", 0, TODAY)!.next, "proposal")).toEqual([c.id, a.id, b.id]);
-    expect(applyMove(p, c.id, "proposal", 0, TODAY)!.move).toEqual({ stage: "proposal", above_id: null, below_id: a.id });
+    expect(applyMove(p, c.id, "proposal", 0, TODAY)!.move).toEqual({
+      stage: "proposal",
+      above_id: null,
+      below_id: a.id,
+    });
     expect(ids(applyMove(p, a.id, "proposal", 2, TODAY)!.next, "proposal")).toEqual([b.id, c.id, a.id]);
-    expect(applyMove(p, a.id, "proposal", 2, TODAY)!.move).toEqual({ stage: "proposal", above_id: c.id, below_id: null });
+    expect(applyMove(p, a.id, "proposal", 2, TODAY)!.move).toEqual({
+      stage: "proposal",
+      above_id: c.id,
+      below_id: null,
+    });
     expect(ids(applyMove(p, a.id, "proposal", 1, TODAY)!.next, "proposal")).toEqual([b.id, a.id, c.id]);
   });
 
@@ -98,7 +128,9 @@ describe("applyMove", () => {
   });
 
   it("recomputes column totals, expected revenue and the board's figures", () => {
-    const a = card("new", 1_000_000), b = card("new", 500_000), c = card("proposal", 2_000_000);
+    const a = card("new", 1_000_000),
+      b = card("new", 500_000),
+      c = card("proposal", 2_000_000);
     const r = applyMove(board({ new: [a, b], proposal: [c] }), a.id, "proposal", 0, TODAY)!;
     expect(col(r.next, "new")).toMatchObject({ count: 1, total_cents: 500_000, expected_cents: 50_000 });
     expect(col(r.next, "proposal")).toMatchObject({ count: 2, total_cents: 3_000_000, expected_cents: 1_200_000 });

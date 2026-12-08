@@ -28,10 +28,13 @@ describe("ContactForm", () => {
   });
 
   it("keeps what was typed when the server can't be reached", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (_: unknown, init?: RequestInit) => {
-      if (init?.method === "POST") throw new TypeError("Failed to fetch");
-      return new Response("[]", { status: 200 });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_: unknown, init?: RequestInit) => {
+        if (init?.method === "POST") throw new TypeError("Failed to fetch");
+        return new Response("[]", { status: 200 });
+      }),
+    );
     renderWith(<ContactForm open onClose={() => undefined} />);
     await userEvent.type(screen.getByLabelText(/First name/), "Jane");
     await userEvent.click(screen.getByRole("button", { name: "Add contact" }));

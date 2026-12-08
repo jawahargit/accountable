@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import TypedDict
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import and_, func, select
@@ -20,6 +21,13 @@ router = APIRouter(tags=["dashboard"], dependencies=[Depends(current_user)])
 RECENT = 10
 
 
+class Month(TypedDict):
+    month: str
+    revenue_cents: int
+    deals_won: int
+    current: bool
+
+
 @router.get("/dashboard")
 def get_dashboard(conn: Connection = Depends(get_conn), today: date = Depends(get_today)) -> dict:
     starts = rules.month_starts(today)
@@ -31,7 +39,7 @@ def get_dashboard(conn: Connection = Depends(get_conn), today: date = Depends(ge
         )
     ).all()
 
-    months = [
+    months: list[Month] = [
         {"month": s.strftime("%Y-%m"), "revenue_cents": 0, "deals_won": 0, "current": i == len(starts) - 1}
         for i, s in enumerate(starts)
     ]
@@ -106,4 +114,3 @@ def get_dashboard(conn: Connection = Depends(get_conn), today: date = Depends(ge
         "follow_ups": overdue + upcoming,
         "recent": [activity_out(r, today) for r in recent],
     }
-

@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Connection
 
 from .. import rules
-from ..db import activities, contacts, deals, organizations
+from ..db import activities, contacts, deals, insert_id, organizations
 from ..deps import get_conn, get_now, get_today
 from ..listing import ListParams, list_params, page_response, run_list
 from ..queries import (
@@ -186,11 +186,10 @@ def create_deal(
     values = body.model_dump()
     if not rules.is_open(body.stage) or values["probability"] is None:
         values["probability"] = rules.usual_probability(body.stage)
-    new_id = conn.execute(
-        deals.insert().values(
-            **values, position=_bottom_position(conn, body.stage), created_at=now, updated_at=now
-        )
-    ).inserted_primary_key[0]
+    new_id = insert_id(
+        conn,
+        deals.insert().values(**values, position=_bottom_position(conn, body.stage), created_at=now, updated_at=now),
+    )
     return _load(conn, new_id, today)
 
 
@@ -290,11 +289,15 @@ def move_deal(
 
 
 def _renumber(conn: Connection, stage: str, exclude_id: int) -> None:
-    ids = conn.execute(
-        select(deals.c.id)
-        .where(deals.c.stage == stage, deals.c.id != exclude_id)
-        .order_by(deals.c.position, deals.c.id)
-    ).scalars().all()  # read them all first: updating while the cursor is open would revisit rows
+    ids = (
+        conn.execute(
+            select(deals.c.id)
+            .where(deals.c.stage == stage, deals.c.id != exclude_id)
+            .order_by(deals.c.position, deals.c.id)
+        )
+        .scalars()
+        .all()
+    )  # read them all first: updating while the cursor is open would revisit rows
     for i, did in enumerate(ids, start=1):
         conn.execute(deals.update().where(deals.c.id == did).values(position=i * rules.POSITION_STEP))
 
@@ -320,7 +323,6 @@ def deal_delete_impact(deal_id: int, conn: Connection = Depends(get_conn)) -> di
 def delete_deal(deal_id: int, conn: Connection = Depends(get_conn)) -> None:
     _raw(conn, deal_id)
     conn.execute(deals.delete().where(deals.c.id == deal_id))
-    return None
 
 
 @router.get("/{deal_id}/timeline")

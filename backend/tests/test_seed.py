@@ -21,11 +21,11 @@ def engine(tmp_path: Path):
     engine.dispose()
 
 
-def count(conn, table, *where) -> int:  # noqa: ANN001
+def count(conn, table, *where) -> int:
     return conn.execute(select(func.count()).select_from(table).where(*where)).scalar_one()
 
 
-def test_counts(engine) -> None:  # noqa: ANN001
+def test_counts(engine) -> None:
     with engine.connect() as conn:
         assert count(conn, organizations) == 25
         assert count(conn, contacts) == 80
@@ -36,7 +36,7 @@ def test_counts(engine) -> None:  # noqa: ANN001
         assert count(conn, contacts, contacts.c.organization_id.is_(None)) >= 3
 
 
-def test_every_stage_status_and_activity_type_appears(engine) -> None:  # noqa: ANN001
+def test_every_stage_status_and_activity_type_appears(engine) -> None:
     with engine.connect() as conn:
         assert set(conn.execute(select(deals.c.stage).distinct()).scalars()) == set(rules.STAGES)
         assert set(conn.execute(select(contacts.c.status).distinct()).scalars()) == set(rules.CONTACT_STATUSES)
@@ -46,7 +46,7 @@ def test_every_stage_status_and_activity_type_appears(engine) -> None:  # noqa: 
             assert 20 <= count(conn, contacts, contacts.c.status == status) <= 30
 
 
-def test_late_deals_and_follow_ups(engine) -> None:  # noqa: ANN001
+def test_late_deals_and_follow_ups(engine) -> None:
     with engine.connect() as conn:
         late = count(conn, deals, deals.c.stage.in_(rules.OPEN_STAGES), deals.c.close_date < TODAY)
         assert late == 5
@@ -62,24 +62,30 @@ def test_late_deals_and_follow_ups(engine) -> None:  # noqa: ANN001
         assert upcoming == 8
 
 
-def test_values_and_dates_are_realistic(engine) -> None:  # noqa: ANN001
+def test_values_and_dates_are_realistic(engine) -> None:
     with engine.connect() as conn:
         values = list(conn.execute(select(deals.c.value_cents)).scalars())
         assert min(values) >= 200_000 and max(values) <= 25_000_000
-        open_dates = list(conn.execute(select(deals.c.close_date).where(deals.c.stage.in_(rules.OPEN_STAGES))).scalars())
+        open_dates = list(
+            conn.execute(select(deals.c.close_date).where(deals.c.stage.in_(rules.OPEN_STAGES))).scalars()
+        )
         assert max(open_dates) <= TODAY + timedelta(days=125)
         occurred = list(conn.execute(select(activities.c.occurred_at)).scalars())
         assert max(occurred) <= NOW
 
 
-def test_each_deals_stage_change_entries_match_its_stage(engine) -> None:  # noqa: ANN001
+def test_each_deals_stage_change_entries_match_its_stage(engine) -> None:
     with engine.connect() as conn:
         for deal in conn.execute(select(deals.c.id, deals.c.stage)).all():
-            entries = conn.execute(
-                select(activities.c.description)
-                .where(activities.c.deal_id == deal.id, activities.c.type == rules.STAGE_CHANGE)
-                .order_by(activities.c.occurred_at, activities.c.id)
-            ).scalars().all()
+            entries = (
+                conn.execute(
+                    select(activities.c.description)
+                    .where(activities.c.deal_id == deal.id, activities.c.type == rules.STAGE_CHANGE)
+                    .order_by(activities.c.occurred_at, activities.c.id)
+                )
+                .scalars()
+                .all()
+            )
             stage = "new"
             for text in entries:
                 assert text.startswith(f"Moved from {rules.STAGE_NAMES[stage]} to "), (deal, entries)
@@ -88,7 +94,7 @@ def test_each_deals_stage_change_entries_match_its_stage(engine) -> None:  # noq
             assert stage == deal.stage, (deal, entries)
 
 
-def test_every_month_of_the_last_twelve_has_a_deal_won(engine) -> None:  # noqa: ANN001
+def test_every_month_of_the_last_twelve_has_a_deal_won(engine) -> None:
     with engine.connect() as conn:
         won = conn.execute(select(deals.c.close_date).where(deals.c.stage == "won")).scalars().all()
         lost = conn.execute(select(deals.c.close_date).where(deals.c.stage == "lost")).scalars().all()
@@ -99,7 +105,7 @@ def test_every_month_of_the_last_twelve_has_a_deal_won(engine) -> None:  # noqa:
     assert all(d <= TODAY for d in won + lost)
 
 
-def test_reset_replaces_changed_data_with_fresh_sample_data(engine) -> None:  # noqa: ANN001
+def test_reset_replaces_changed_data_with_fresh_sample_data(engine) -> None:
     with engine.begin() as conn:
         conn.execute(deals.delete())
         conn.execute(contacts.update().values(first_name="Changed"))
@@ -110,7 +116,7 @@ def test_reset_replaces_changed_data_with_fresh_sample_data(engine) -> None:  # 
         assert count(conn, activities) == 250
 
 
-def test_the_seed_has_the_same_shape_every_time(tmp_path: Path, engine) -> None:  # noqa: ANN001
+def test_the_seed_has_the_same_shape_every_time(tmp_path: Path, engine) -> None:
     other = db.make_engine(tmp_path / "other.db")
     reset(other, TODAY, NOW)
     q = select(deals.c.name, deals.c.stage, deals.c.value_cents, deals.c.close_date).order_by(deals.c.id)
@@ -129,7 +135,7 @@ def test_the_seed_works_on_awkward_days(tmp_path: Path, today: date) -> None:
     engine.dispose()
 
 
-def test_threads_reading_while_reset_runs(engine) -> None:  # noqa: ANN001
+def test_threads_reading_while_reset_runs(engine) -> None:
     errors: list[Exception] = []
 
     def read() -> None:

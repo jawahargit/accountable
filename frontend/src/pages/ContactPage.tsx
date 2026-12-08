@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { isNotFound } from "../api/client";
 import { useContact, useDeals } from "../api/hooks";
 import { DeleteDialog } from "../components/DeleteDialog";
-import { Mail, Pencil, Plus, TrashIcon } from "../components/icons";
+import { Mail, Plus } from "../components/icons";
+import { DealMiniList, RecordActions } from "../components/record";
 import { TimelinePanel } from "../components/TimelinePanel";
-import { EmptyState, ErrorBox, LateBadge, Loading, Panel, StageBadge, StatusBadge } from "../components/ui";
+import { ErrorBox, Loading, Panel, StatusBadge } from "../components/ui";
 import { ContactForm } from "../forms/ContactForm";
 import { DealForm } from "../forms/DealForm";
-import { money, shortDate } from "../lib/format";
 import { NotFound } from "./NotFound";
 
 export function ContactPage() {
@@ -21,7 +22,7 @@ export function ContactPage() {
   const [addingDeal, setAddingDeal] = useState(false);
 
   if (contact.isLoading) return <Loading />;
-  if ((contact.error as { status?: number } | null)?.status === 404 || !Number.isFinite(id)) return <NotFound what="contact" />;
+  if (isNotFound(contact.error) || !Number.isFinite(id)) return <NotFound what="contact" />;
   if (contact.error || !contact.data) return <ErrorBox error={contact.error} />;
   const c = contact.data;
 
@@ -37,14 +38,7 @@ export function ContactPage() {
               {c.name} <StatusBadge status={c.status} />
             </h1>
           </div>
-          <div className="actions">
-            <button type="button" className="btn secondary" onClick={() => setEditing(true)}>
-              <Pencil size={15} aria-hidden="true" /> Edit
-            </button>
-            <button type="button" className="btn secondary" onClick={() => setDeleting(true)}>
-              <TrashIcon size={15} aria-hidden="true" /> Delete
-            </button>
-          </div>
+          <RecordActions onEdit={() => setEditing(true)} onDelete={() => setDeleting(true)} />
         </div>
         <dl className="facts">
           <div className="fact">
@@ -53,7 +47,13 @@ export function ContactPage() {
           </div>
           <div className="fact">
             <dt>Organization</dt>
-            <dd>{c.organization_id ? <Link to={`/organizations/${c.organization_id}`}>{c.organization_name}</Link> : "No organization"}</dd>
+            <dd>
+              {c.organization_id ? (
+                <Link to={`/organizations/${c.organization_id}`}>{c.organization_name}</Link>
+              ) : (
+                "No organization"
+              )}
+            </dd>
           </div>
           <div className="fact">
             <dt>Email</dt>
@@ -86,22 +86,11 @@ export function ContactPage() {
             ) : null
           }
         >
-          <div className="mini-list" data-testid="contact-deals">
-            {deals.data?.items.length === 0 ? <EmptyState>{c.first_name} isn't the main contact on any deals.</EmptyState> : null}
-            {deals.data?.items.map((d) => (
-              <Link key={d.id} to={`/deals/${d.id}`} className="mini-row">
-                <div>
-                  <div className="t">{d.name}</div>
-                  <div className="r" style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 2 }}>
-                    <StageBadge stage={d.stage} />
-                    <span className="mono">{shortDate(d.close_date)}</span>
-                    {d.late ? <LateBadge /> : null}
-                  </div>
-                </div>
-                <div className="v">{money(d.value_cents)}</div>
-              </Link>
-            ))}
-          </div>
+          <DealMiniList
+            deals={deals.data?.items}
+            empty={`${c.first_name} isn't the main contact on any deals.`}
+            testId="contact-deals"
+          />
         </Panel>
         <TimelinePanel kind="contacts" id={c.id} name={c.name} />
       </div>
@@ -110,7 +99,12 @@ export function ContactPage() {
       {addingDeal ? (
         <DealForm open organizationId={c.organization_id} contactId={c.id} onClose={() => setAddingDeal(false)} />
       ) : null}
-      <DeleteDialog kind="contacts" id={deleting ? c.id : null} onClose={() => setDeleting(false)} onDeleted={() => navigate("/contacts")} />
+      <DeleteDialog
+        kind="contacts"
+        id={deleting ? c.id : null}
+        onClose={() => setDeleting(false)}
+        onDeleted={() => navigate("/contacts")}
+      />
     </>
   );
 }

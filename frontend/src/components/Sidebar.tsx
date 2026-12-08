@@ -16,23 +16,23 @@ export function Sidebar() {
   const summary = useSummary();
   return (
     <div className="side-wrap">
-    <aside className="side" aria-label="Main">
-      <div className="wordmark" data-testid="wordmark">
-        Accountable<span>.</span>
-      </div>
-      <nav className="nav">
-        {SECTIONS.map(({ to, label, Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? "active" : undefined)}>
-            <Icon size={18} aria-hidden="true" />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="side-foot" data-testid="sidebar-expected">
-        Expected revenue, open deals
-        <b>{summary.data ? money(summary.data.open_expected_cents) : " "}</b>
-      </div>
-    </aside>
+      <aside className="side" aria-label="Main">
+        <div className="wordmark" data-testid="wordmark">
+          Accountable<span>.</span>
+        </div>
+        <nav className="nav">
+          {SECTIONS.map(({ to, label, Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? "active" : undefined)}>
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="side-foot" data-testid="sidebar-expected">
+          Expected revenue, open deals
+          <b>{summary.data ? money(summary.data.open_expected_cents) : " "}</b>
+        </div>
+      </aside>
     </div>
   );
 }

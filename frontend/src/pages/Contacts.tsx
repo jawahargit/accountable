@@ -41,7 +41,12 @@ export function Contacts() {
             <span className="muted">—</span>
           ),
       },
-      { id: "job_title", header: "Job title", sortKey: "job_title", cell: (c) => c.job_title ?? <span className="muted">—</span> },
+      {
+        id: "job_title",
+        header: "Job title",
+        sortKey: "job_title",
+        cell: (c) => c.job_title ?? <span className="muted">—</span>,
+      },
       { id: "email", header: "Email", sortKey: "email", cell: (c) => c.email ?? <span className="muted">—</span> },
       { id: "phone", header: "Phone", sortKey: "phone", cell: (c) => c.phone ?? <span className="muted">—</span> },
       { id: "status", header: "Status", sortKey: "status", cell: (c) => <StatusBadge status={c.status} /> },
@@ -91,14 +96,26 @@ export function Contacts() {
         error={list.error}
         search={t.q}
         onClearSearch={() => t.setSearch("")}
-        emptyText={t.filters.status ? "No contacts with this status." : "No contacts yet. Add a lead or a customer to start."}
+        emptyText={
+          t.filters.status ? "No contacts with this status." : "No contacts yet. Add a lead or a customer to start."
+        }
         onRowClick={(c) => navigate(`/contacts/${c.id}`)}
         rowActions={(c) => (
           <>
-            <button type="button" className="icon-btn" aria-label={`Edit ${c.name}`} onClick={() => setForm({ contact: c })}>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`Edit ${c.name}`}
+              onClick={() => setForm({ contact: c })}
+            >
               <Pencil size={15} />
             </button>
-            <button type="button" className="icon-btn danger" aria-label={`Delete ${c.name}`} onClick={() => setDeleting(c.id)}>
+            <button
+              type="button"
+              className="icon-btn danger"
+              aria-label={`Delete ${c.name}`}
+              onClick={() => setDeleting(c.id)}
+            >
               <TrashIcon size={15} />
             </button>
           </>

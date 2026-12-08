@@ -44,7 +44,14 @@ describe("Timeline", () => {
       <Timeline
         today={today}
         entries={[
-          { ...base, id: 1, type: "stage_change", description: "Moved from Proposal to Negotiation", deal_id: 4, contact_id: null },
+          {
+            ...base,
+            id: 1,
+            type: "stage_change",
+            description: "Moved from Proposal to Negotiation",
+            deal_id: 4,
+            contact_id: null,
+          },
           { ...base, id: 2, type: "call", description: "Called" },
         ]}
       />,

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
-from ..db import organizations
+from ..db import insert_id, organizations
 from ..deps import get_conn, get_now
 from ..listing import ListParams, list_params, page_response, run_list
 from ..queries import organization_out, organization_select
@@ -70,11 +70,9 @@ def create_organization(
     _check_unique(conn, body.name)
     values = body.model_dump()
     try:
-        new_id = conn.execute(
-            organizations.insert().values(
-                **values, name_key=normalise(body.name), created_at=now, updated_at=now
-            )
-        ).inserted_primary_key[0]
+        new_id = insert_id(
+            conn, organizations.insert().values(**values, name_key=normalise(body.name), created_at=now, updated_at=now)
+        )
     except IntegrityError:
         raise RuleError("Another organization already has this name.", field="name") from None
     return load(conn, new_id)
@@ -130,10 +128,8 @@ def delete_organization(org_id: int, conn: Connection = Depends(get_conn)) -> No
     if impact["blocked"]:
         raise RuleError(impact["message"])
     conn.execute(organizations.delete().where(organizations.c.id == org_id))
-    return None
 
 
 # Used by the deals routes to check an organization exists.
 def exists(conn: Connection, org_id: int) -> bool:
     return conn.execute(select(organizations.c.id).where(organizations.c.id == org_id)).first() is not None
-

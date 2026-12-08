@@ -6,7 +6,7 @@ from backend.app.db import activities, contacts, deals
 from .conftest import activity, contact, deal, org
 
 
-def db_rows(client: TestClient, query) -> list:  # noqa: ANN001
+def db_rows(client: TestClient, query) -> list:
     with client.app.state.engine.connect() as conn:
         return conn.execute(query).all()
 
@@ -49,7 +49,10 @@ def test_deleting_a_contact_deletes_its_activities_and_keeps_its_deals(client: T
         activity(client, contact_id=jane["id"])
     on_deal = activity(client, deal_id=d1["id"])
     impact = client.get(f"/api/contacts/{jane['id']}/delete-impact").json()
-    assert impact["message"] == "Delete Jane Cho? Their 6 activities will be deleted. 2 deals will be kept with no main contact."
+    assert (
+        impact["message"]
+        == "Delete Jane Cho? Their 6 activities will be deleted. 2 deals will be kept with no main contact."
+    )
     assert impact["counts"] == {"activities": 6, "deals": 2}
     assert client.delete(f"/api/contacts/{jane['id']}").status_code == 204
     assert db_rows(client, select(activities.c.id).where(activities.c.contact_id == jane["id"])) == []
@@ -90,7 +93,13 @@ def test_foreign_keys_are_enforced_by_the_database(client: TestClient) -> None:
 
 def test_impact_for_records_with_nothing_linked(client: TestClient) -> None:
     o = org(client, "Solo")
-    assert client.get(f"/api/organizations/{o['id']}/delete-impact").json()["message"] == "Delete Solo? Nothing else is linked to it."
+    assert (
+        client.get(f"/api/organizations/{o['id']}/delete-impact").json()["message"]
+        == "Delete Solo? Nothing else is linked to it."
+    )
     c = contact(client, "Ann")
-    assert client.get(f"/api/contacts/{c['id']}/delete-impact").json()["message"] == "Delete Ann? Nothing else is linked to them."
+    assert (
+        client.get(f"/api/contacts/{c['id']}/delete-impact").json()["message"]
+        == "Delete Ann? Nothing else is linked to them."
+    )
     assert client.get("/api/contacts/999/delete-impact").status_code == 404

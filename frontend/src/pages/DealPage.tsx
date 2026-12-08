@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { isNotFound } from "../api/client";
 import { useDeal, useSaveDeal } from "../api/hooks";
 import { DeleteDialog } from "../components/DeleteDialog";
-import { Pencil, TrashIcon } from "../components/icons";
+import { RecordActions } from "../components/record";
 import { TimelinePanel } from "../components/TimelinePanel";
 import { ErrorBox, LateBadge, Loading, Panel, ProbabilityRing, StageBadge } from "../components/ui";
 import { DealForm } from "../forms/DealForm";
@@ -21,7 +22,7 @@ export function DealPage() {
   const [deleting, setDeleting] = useState(false);
 
   if (deal.isLoading) return <Loading />;
-  if ((deal.error as { status?: number } | null)?.status === 404 || !Number.isFinite(id)) return <NotFound what="deal" />;
+  if (isNotFound(deal.error) || !Number.isFinite(id)) return <NotFound what="deal" />;
   if (deal.error || !deal.data) return <ErrorBox error={deal.error} />;
   const d = deal.data;
   const open = isOpen(d.stage);
@@ -50,23 +51,22 @@ export function DealPage() {
               {d.late ? <LateBadge /> : null}
             </h1>
           </div>
-          <div className="actions">
-            <button type="button" className="btn secondary" onClick={() => setEditing(true)}>
-              <Pencil size={15} aria-hidden="true" /> Edit
-            </button>
-            <button type="button" className="btn secondary" onClick={() => setDeleting(true)}>
-              <TrashIcon size={15} aria-hidden="true" /> Delete
-            </button>
-          </div>
+          <RecordActions onEdit={() => setEditing(true)} onDelete={() => setDeleting(true)} />
         </div>
         <dl className="facts">
           <div className="fact">
             <dt>Value</dt>
-            <dd className="mono" data-testid="deal-value">{money(d.value_cents)}</dd>
+            <dd className="mono" data-testid="deal-value">
+              {money(d.value_cents)}
+            </dd>
           </div>
           <div className="fact">
             <dt>Probability of close</dt>
-            <dd className="mono" style={{ display: "flex", alignItems: "center", gap: 6 }} data-testid="deal-probability">
+            <dd
+              className="mono"
+              style={{ display: "flex", alignItems: "center", gap: 6 }}
+              data-testid="deal-probability"
+            >
               <ProbabilityRing value={d.probability} color={STAGE_BY_KEY[d.stage].text} />
               {d.probability}%
             </dd>
@@ -89,7 +89,13 @@ export function DealPage() {
           </div>
           <div className="fact">
             <dt>Main contact</dt>
-            <dd>{d.main_contact_id ? <Link to={`/contacts/${d.main_contact_id}`}>{d.main_contact_name}</Link> : "No main contact"}</dd>
+            <dd>
+              {d.main_contact_id ? (
+                <Link to={`/contacts/${d.main_contact_id}`}>{d.main_contact_name}</Link>
+              ) : (
+                "No main contact"
+              )}
+            </dd>
           </div>
         </dl>
         {open ? (
@@ -120,7 +126,12 @@ export function DealPage() {
       <TimelinePanel kind="deals" id={d.id} name={d.name} />
 
       {editing ? <DealForm open deal={d} onClose={() => setEditing(false)} /> : null}
-      <DeleteDialog kind="deals" id={deleting ? d.id : null} onClose={() => setDeleting(false)} onDeleted={() => navigate("/deals")} />
+      <DeleteDialog
+        kind="deals"
+        id={deleting ? d.id : null}
+        onClose={() => setDeleting(false)}
+        onDeleted={() => navigate("/deals")}
+      />
     </>
   );
 }

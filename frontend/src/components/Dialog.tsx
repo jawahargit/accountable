@@ -26,6 +26,7 @@ export function Dialog({
         <RadixDialog.Content
           className={`dialog ${narrow ? "narrow" : ""}`}
           {...(description ? {} : { "aria-describedby": undefined })}
+          onOpenAutoFocus={focusMarkedField}
         >
           <div className="dialog-head">
             <div>
@@ -47,6 +48,18 @@ export function Dialog({
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
+}
+
+/**
+ * Moving focus into a dialog when it opens is part of the dialog pattern. A form marks the field to
+ * start in with data-autofocus; without one, Radix focuses the first focusable element.
+ */
+function focusMarkedField(event: Event) {
+  const field = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("[data-autofocus]");
+  if (field) {
+    event.preventDefault();
+    field.focus();
+  }
 }
 
 /**

@@ -6,8 +6,8 @@ import { z } from "zod";
 
 import { useOrganizationOptions, useSaveContact } from "../api/hooks";
 import type { Contact, ContactStatus } from "../api/types";
-import { FormDialog, useRequestClose } from "../components/Dialog";
-import { EMAIL_RE, Field, applyServerError, blank } from "./common";
+import { FormDialog } from "../components/Dialog";
+import { EMAIL_RE, Field, FormFooter, applyServerError, blank } from "./common";
 
 export const contactSchema = z.object({
   first_name: z.string().trim().min(1, "Enter a first name.").max(100, "Use 100 characters or fewer."),
@@ -25,6 +25,22 @@ export const contactSchema = z.object({
 type Values = z.infer<typeof contactSchema>;
 const FIELDS = ["first_name", "last_name", "email", "phone", "job_title", "organization_id", "status"] as const;
 
+function contactDefaults(contact?: Contact | null, organizationId?: number | null): Values {
+  if (!contact) {
+    const empty = { first_name: "", last_name: "", email: "", phone: "", job_title: "" };
+    return { ...empty, organization_id: String(organizationId ?? ""), status: "lead" };
+  }
+  return {
+    first_name: contact.first_name,
+    last_name: contact.last_name ?? "",
+    email: contact.email ?? "",
+    phone: contact.phone ?? "",
+    job_title: contact.job_title ?? "",
+    organization_id: String(contact.organization_id ?? ""),
+    status: contact.status,
+  };
+}
+
 export function ContactForm({
   open,
   contact,
@@ -40,18 +56,15 @@ export function ContactForm({
 }) {
   const form = useForm<Values>({
     resolver: zodResolver(contactSchema),
-    defaultValues: {
-      first_name: contact?.first_name ?? "",
-      last_name: contact?.last_name ?? "",
-      email: contact?.email ?? "",
-      phone: contact?.phone ?? "",
-      job_title: contact?.job_title ?? "",
-      organization_id: String(contact?.organization_id ?? organizationId ?? ""),
-      status: contact?.status ?? "lead",
-    },
+    defaultValues: contactDefaults(contact, organizationId),
   });
   return (
-    <FormDialog open={open} onClose={onClose} title={contact ? "Edit contact" : "Add contact"} dirty={form.formState.isDirty}>
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={contact ? "Edit contact" : "Add contact"}
+      dirty={form.formState.isDirty}
+    >
       <ContactFields form={form} contact={contact} onClose={onClose} onSaved={onSaved} />
     </FormDialog>
   );
@@ -70,7 +83,6 @@ function ContactFields({
 }) {
   const save = useSaveContact();
   const orgs = useOrganizationOptions();
-  const requestClose = useRequestClose();
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState, getValues, setValue } = form;
   const e = formState.errors;
@@ -110,7 +122,7 @@ function ContactFields({
     <form onSubmit={submit} noValidate>
       <div className="form-grid">
         <Field label="First name" htmlFor="c-first" required error={e.first_name?.message}>
-          <input id="c-first" autoFocus {...register("first_name")} aria-invalid={!!e.first_name} />
+          <input id="c-first" data-autofocus {...register("first_name")} aria-invalid={!!e.first_name} />
         </Field>
         <Field label="Last name" htmlFor="c-last" error={e.last_name?.message}>
           <input id="c-last" {...register("last_name")} />
@@ -131,7 +143,13 @@ function ContactFields({
             <option value="customer">Customer</option>
           </select>
         </Field>
-        <Field label="Organization" htmlFor="c-org" error={e.organization_id?.message} wide hint="Leave empty for a freelancer or an early lead.">
+        <Field
+          label="Organization"
+          htmlFor="c-org"
+          error={e.organization_id?.message}
+          wide
+          hint="Leave empty for a freelancer or an early lead."
+        >
           <select id="c-org" {...register("organization_id")}>
             <option value="">No organization</option>
             {orgs.data?.map((o) => (
@@ -142,19 +160,7 @@ function ContactFields({
           </select>
         </Field>
       </div>
-      {formError ? (
-        <div className="form-error" role="alert" style={{ marginTop: 16 }}>
-          {formError}
-        </div>
-      ) : null}
-      <div className="dialog-foot">
-        <button type="button" className="btn secondary" onClick={requestClose}>
-          Cancel
-        </button>
-        <button type="submit" className="btn primary" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : contact ? "Save contact" : "Add contact"}
-        </button>
-      </div>
+      <FormFooter error={formError} pending={save.isPending} submitLabel={contact ? "Save contact" : "Add contact"} />
     </form>
   );
 }

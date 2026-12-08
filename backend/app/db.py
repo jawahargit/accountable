@@ -14,6 +14,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Insert,
     Integer,
     MetaData,
     String,
@@ -23,6 +24,7 @@ from sqlalchemy import (
     event,
     inspect,
 )
+from sqlalchemy.engine import Connection
 
 metadata = MetaData()
 
@@ -91,9 +93,7 @@ activities = Table(
     Column("done", Boolean, nullable=False, default=False),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
-    CheckConstraint(
-        "(contact_id IS NULL) != (deal_id IS NULL)", name="ck_activities_one_parent"
-    ),
+    CheckConstraint("(contact_id IS NULL) != (deal_id IS NULL)", name="ck_activities_one_parent"),
     Index("ix_activities_contact_id", "contact_id"),
     Index("ix_activities_deal_id", "deal_id"),
     Index("ix_activities_occurred_at", "occurred_at"),
@@ -108,7 +108,7 @@ def make_engine(db_path: Path) -> Engine:
     engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
 
     @event.listens_for(engine, "connect")
-    def _on_connect(dbapi_conn, _record):  # noqa: ANN001
+    def _on_connect(dbapi_conn, _record):
         cursor = dbapi_conn.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA journal_mode=WAL")
@@ -127,7 +127,15 @@ def create_all(engine: Engine) -> None:
     metadata.create_all(engine)
 
 
-def clear_all(conn) -> None:  # noqa: ANN001
+def clear_all(conn) -> None:
     """Empty every table inside the existing file, children first."""
     for table in reversed(ALL_TABLES):
         conn.execute(table.delete())
+
+
+def insert_id(conn: Connection, statement: Insert) -> int:
+    """Runs an insert of one row and returns the new row's id."""
+    key = conn.execute(statement).inserted_primary_key
+    if key is None:
+        raise RuntimeError("The database didn't return an id for the new row.")
+    return key[0]

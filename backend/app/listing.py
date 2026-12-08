@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -39,7 +40,7 @@ def escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def search_clause(columns: list[ColumnElement], q: str | None) -> ColumnElement | None:
+def search_clause(columns: Sequence[ColumnElement], q: str | None) -> ColumnElement | None:
     """Every word must appear in at least one of the columns, ignoring capitals."""
     if not q or not q.strip():
         return None
@@ -58,7 +59,7 @@ def run_list(
     params: ListParams,
     sort_columns: dict[str, ColumnElement],
     default_sort: str,
-    search_columns: list[ColumnElement],
+    search_columns: Sequence[ColumnElement],
     tiebreak: ColumnElement,
 ) -> tuple[list[Any], int]:
     sort = params.sort or default_sort
@@ -77,11 +78,15 @@ def run_list(
     column = sort_columns[sort]
     ordered = column.desc() if params.order == "desc" else column.asc()
     tie = tiebreak.desc() if params.order == "desc" else tiebreak.asc()
-    rows = conn.execute(
-        query.order_by(ordered.nulls_last(), tie)
-        .limit(params.page_size)
-        .offset((params.page - 1) * params.page_size)
-    ).mappings().all()
+    rows = (
+        conn.execute(
+            query.order_by(ordered.nulls_last(), tie)
+            .limit(params.page_size)
+            .offset((params.page - 1) * params.page_size)
+        )
+        .mappings()
+        .all()
+    )
     return list(rows), total
 
 

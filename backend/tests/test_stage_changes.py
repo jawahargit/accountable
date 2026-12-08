@@ -50,7 +50,10 @@ def test_won_and_lost_are_final_but_can_be_reordered(client: TestClient) -> None
     assert client.patch(f"/api/deals/{lost['id']}", json={"stage": "won"}).status_code == 409
     assert client.patch(f"/api/deals/{a['id']}", json={"probability": 50}).status_code == 409
     # Same stage, and other fields, are fine
-    assert client.patch(f"/api/deals/{a['id']}", json={"stage": "won", "probability": 100, "value_cents": 5}).status_code == 200
+    assert (
+        client.patch(f"/api/deals/{a['id']}", json={"stage": "won", "probability": 100, "value_cents": 5}).status_code
+        == 200
+    )
     r = client.post(f"/api/deals/{a['id']}/move", json={"stage": "won", "above_id": b["id"]})
     assert r.status_code == 200
     board = client.get("/api/pipeline").json()
@@ -65,7 +68,11 @@ def test_each_stage_change_adds_one_entry_that_cant_be_edited_or_deleted(client:
     client.patch(f"/api/deals/{d['id']}", json={"stage": "negotiation"})  # no change, no entry
     client.patch(f"/api/deals/{d['id']}", json={"stage": "won"})
     texts = [e["description"] for e in entries(client, d["id"])]
-    assert texts == ["Moved from Negotiation to Won", "Moved from Proposal to Negotiation", "Moved from New to Proposal"]
+    assert texts == [
+        "Moved from Negotiation to Won",
+        "Moved from Proposal to Negotiation",
+        "Moved from New to Proposal",
+    ]
     entry = entries(client, d["id"])[0]
     r = client.patch(f"/api/activities/{entry['id']}", json={"description": "Changed"})
     assert r.status_code == 409 and "history" in r.json()["detail"]

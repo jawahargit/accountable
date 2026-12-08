@@ -1,9 +1,11 @@
 import { render, screen } from "@testing-library/react";
 
-import type { Dashboard, FunnelBand } from "../../api/types";
+import type { Dashboard, FunnelBand, MonthFigure } from "../../api/types";
 import { FigureTiles } from "./FigureTiles";
 import { FUNNEL_WIDTH, Funnel, bandWidths } from "./Funnel";
 import { Greeting, attentionLine, greetingFor } from "./Greeting";
+import { DealsWonTooltip } from "./DealsWonChart";
+import { RevenueTooltip } from "./RevenueChart";
 
 describe("Greeting", () => {
   it("changes with the time of day", () => {
@@ -29,8 +31,13 @@ describe("Greeting", () => {
 describe("FigureTiles", () => {
   it("shows the API's figures", () => {
     const data = {
-      revenue_won_cents: 103_350_000, deals_won: 27, deals_lost: 11, win_rate: 71,
-      open_value_cents: 84_550_000, open_deals: 22, open_expected_cents: 27_610_000,
+      revenue_won_cents: 103_350_000,
+      deals_won: 27,
+      deals_lost: 11,
+      win_rate: 71,
+      open_value_cents: 84_550_000,
+      open_deals: 22,
+      open_expected_cents: 27_610_000,
     } as Dashboard;
     render(<FigureTiles data={data} />);
     expect(screen.getByTestId("tile-revenue")).toHaveTextContent("$1,033,500");
@@ -45,7 +52,13 @@ describe("FigureTiles", () => {
 });
 
 describe("Funnel", () => {
-  const band = (stage: FunnelBand["stage"], value: number): FunnelBand => ({ stage, name: stage, count: 1, value_cents: value, expected_cents: 0 });
+  const band = (stage: FunnelBand["stage"], value: number): FunnelBand => ({
+    stage,
+    name: stage,
+    count: 1,
+    value_cents: value,
+    expected_cents: 0,
+  });
 
   it("never draws a band narrower than half its width", () => {
     const cases = [
@@ -70,8 +83,31 @@ describe("Funnel", () => {
   });
 
   it("labels each band with its stage, value and deals", () => {
-    render(<Funnel bands={[{ stage: "new", name: "New", count: 7, value_cents: 21_400_000, expected_cents: 2_140_000 }]} />);
+    render(
+      <Funnel bands={[{ stage: "new", name: "New", count: 7, value_cents: 21_400_000, expected_cents: 2_140_000 }]} />,
+    );
     expect(screen.getByText("New · $214,000")).toBeInTheDocument();
     expect(screen.getByText("7 deals · $21K expected")).toBeInTheDocument();
+  });
+});
+
+describe("Chart tooltips", () => {
+  const month: MonthFigure = { month: "2026-11", revenue_cents: 4_850_000, deals_won: 2, current: false };
+
+  it("show the month's revenue", () => {
+    const { container } = render(<RevenueTooltip active payload={[{ payload: month }]} />);
+    expect(container).toHaveTextContent("November 2026");
+    expect(container).toHaveTextContent("$48,500");
+  });
+
+  it("show the month's wins, saying when the month isn't over", () => {
+    const { container } = render(<DealsWonTooltip active payload={[{ payload: { ...month, current: true } }]} />);
+    expect(container).toHaveTextContent("November 2026, so far");
+    expect(container).toHaveTextContent("2 deals won");
+  });
+
+  it("show nothing when not hovering", () => {
+    expect(render(<RevenueTooltip active={false} />).container).toBeEmptyDOMElement();
+    expect(render(<DealsWonTooltip active payload={[]} />).container).toBeEmptyDOMElement();
   });
 });

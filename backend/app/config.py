@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
-from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = ROOT / "data" / "accountable.db"
@@ -25,7 +25,7 @@ class Settings:
     now: Callable[[], datetime] = field(default=_now)
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         db = os.environ.get("ACCOUNTABLE_DB")
         db_path = Path(db) if db else DEFAULT_DB
         if not db_path.is_absolute():

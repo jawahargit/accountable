@@ -24,19 +24,71 @@ def big(tmp_path_factory: pytest.TempPathFactory):
     with engine.begin() as conn:
         conn.execute(
             organizations.insert(),
-            [{"id": i, "name": f"Org {i}", "name_key": f"org {i}", "industry": rules.INDUSTRIES[i % 11], "website": f"https://o{i}.example", "created_at": stamp, "updated_at": stamp} for i in range(1, 1001)],
+            [
+                {
+                    "id": i,
+                    "name": f"Org {i}",
+                    "name_key": f"org {i}",
+                    "industry": rules.INDUSTRIES[i % 11],
+                    "website": f"https://o{i}.example",
+                    "created_at": stamp,
+                    "updated_at": stamp,
+                }
+                for i in range(1, 1001)
+            ],
         )
         conn.execute(
             contacts.insert(),
-            [{"id": i, "first_name": f"First{i}", "last_name": f"Last{i}", "email": f"c{i}@x.example", "email_key": f"c{i}@x.example", "organization_id": (i % 1000) + 1, "status": rules.CONTACT_STATUSES[i % 3], "created_at": stamp, "updated_at": stamp} for i in range(1, 2001)],
+            [
+                {
+                    "id": i,
+                    "first_name": f"First{i}",
+                    "last_name": f"Last{i}",
+                    "email": f"c{i}@x.example",
+                    "email_key": f"c{i}@x.example",
+                    "organization_id": (i % 1000) + 1,
+                    "status": rules.CONTACT_STATUSES[i % 3],
+                    "created_at": stamp,
+                    "updated_at": stamp,
+                }
+                for i in range(1, 2001)
+            ],
         )
         conn.execute(
             deals.insert(),
-            [{"id": i, "name": f"Deal {i}", "organization_id": (i % 1000) + 1, "main_contact_id": None, "stage": rules.STAGES[i % 6], "value_cents": 100_000 * (i % 50 + 1), "probability": 50, "close_date": TODAY + timedelta(days=(i % 200) - 100), "position": float(i), "created_at": stamp, "updated_at": stamp} for i in range(1, 1001)],
+            [
+                {
+                    "id": i,
+                    "name": f"Deal {i}",
+                    "organization_id": (i % 1000) + 1,
+                    "main_contact_id": None,
+                    "stage": rules.STAGES[i % 6],
+                    "value_cents": 100_000 * (i % 50 + 1),
+                    "probability": 50,
+                    "close_date": TODAY + timedelta(days=(i % 200) - 100),
+                    "position": float(i),
+                    "created_at": stamp,
+                    "updated_at": stamp,
+                }
+                for i in range(1, 1001)
+            ],
         )
         conn.execute(
             activities.insert(),
-            [{"type": "note", "contact_id": (i % 2000) + 1 if i % 2 else None, "deal_id": None if i % 2 else (i % 1000) + 1, "description": f"Activity {i}", "occurred_at": NOW - timedelta(hours=i), "follow_up_date": TODAY + timedelta(days=(i % 40) - 20) if i % 7 == 0 else None, "done": False, "created_at": stamp, "updated_at": stamp} for i in range(1, 10001)],
+            [
+                {
+                    "type": "note",
+                    "contact_id": (i % 2000) + 1 if i % 2 else None,
+                    "deal_id": None if i % 2 else (i % 1000) + 1,
+                    "description": f"Activity {i}",
+                    "occurred_at": NOW - timedelta(hours=i),
+                    "follow_up_date": TODAY + timedelta(days=(i % 40) - 20) if i % 7 == 0 else None,
+                    "done": False,
+                    "created_at": stamp,
+                    "updated_at": stamp,
+                }
+                for i in range(1, 10001)
+            ],
         )
     engine.dispose()
     app = create_app(make_settings(path))
@@ -82,4 +134,3 @@ def test_volume_data_is_the_intents_size(big: TestClient) -> None:
     assert big.get("/api/organizations").json()["total"] == 1000
     assert big.get("/api/contacts").json()["total"] == 2000
     assert big.get("/api/deals").json()["total"] == 1000
-

@@ -42,6 +42,13 @@ export function useTableState(defaultSort: string, defaultOrder: "asc" | "desc" 
           ? { sort: key, order: order === "asc" ? "desc" : "asc", page: 1 }
           : { sort: key, order: "asc", page: 1 },
       ),
-    apiParams: { q: q || undefined, sort, order, page, page_size: 25, ...Object.fromEntries(Object.entries(filterValues).filter(([, v]) => v)) },
+    apiParams: {
+      q: q || undefined,
+      sort,
+      order,
+      page,
+      page_size: 25,
+      ...Object.fromEntries(Object.entries(filterValues).filter(([, v]) => v)),
+    },
   };
 }

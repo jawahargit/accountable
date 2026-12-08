@@ -23,5 +23,33 @@ filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
 dev = [
     "httpx>=0.29.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "pytest-timeout>=2.4.0",
+    "ruff>=0.17.6",
+    "ty>=1.3.0",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+extend-select = ["I", "C901"]
+
+# FastAPI's Depends and Query are evaluated once per request, not shared between calls.
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.params.Depends", "fastapi.params.Query"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.coverage.run]
+source = ["backend/app"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

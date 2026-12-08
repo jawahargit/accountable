@@ -19,7 +19,7 @@ import {
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useMoveDeal } from "../../api/hooks";
@@ -59,7 +59,9 @@ export function Board({
   // Left and right arrows jump to the neighbouring column (if the card may go there); up and down
   // move within the column as dnd-kit's sortable list does.
   const layoutRef = useRef<Layout | null>(null);
-  layoutRef.current = layout;
+  useLayoutEffect(() => {
+    layoutRef.current = layout;
+  }, [layout]);
   const columnKeys: KeyboardCoordinateGetter = (event, args) => {
     if (event.code !== "ArrowLeft" && event.code !== "ArrowRight") return sortableKeyboardCoordinates(event, args);
     event.preventDefault();
@@ -90,7 +92,10 @@ export function Board({
     // The dragged card's own slot counts: hovering over it means "stay here".
     const ids = new Set(current[stage]);
     if (ids.size === 0 || (ids.size === 1 && ids.has(Number(args.active.id)))) return [hit];
-    return closestCorners({ ...args, droppableContainers: args.droppableContainers.filter((c) => ids.has(Number(c.id))) });
+    return closestCorners({
+      ...args,
+      droppableContainers: args.droppableContainers.filter((c) => ids.has(Number(c.id))),
+    });
   };
 
   const sensors = useSensors(

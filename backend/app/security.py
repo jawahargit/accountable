@@ -101,7 +101,7 @@ class SecurityMiddleware:
         except BodyTooLarge:
             if not started:
                 await self._send_json(send, *_json_body(413, "The request is too large. The limit is 1 MB."))
-        except Exception:  # noqa: BLE001 - the last line of defence: log it here, never send it
+        except Exception:
             log.exception("Unhandled error on %s %s", method, scope.get("path"))
             if not started:
                 await self._send_json(send, *_json_body(500, "Something went wrong on the server. Please try again."))

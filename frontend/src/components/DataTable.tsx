@@ -113,7 +113,10 @@ export function DataTable<T extends { id: number }>({
                 const col = byId[cell.column.id];
                 const extra = col.className?.(row.original);
                 return (
-                  <td key={cell.id} className={[col.align === "right" ? "num" : "", extra ?? ""].join(" ").trim() || undefined}>
+                  <td
+                    key={cell.id}
+                    className={[col.align === "right" ? "num" : "", extra ?? ""].join(" ").trim() || undefined}
+                  >
                     {col.cell(row.original)}
                   </td>
                 );
@@ -149,9 +152,7 @@ export function DataTable<T extends { id: number }>({
         )
       ) : null}
       <div className="table-foot">
-        <span data-testid="showing">
-          {total === 0 ? "No results" : `Showing ${first}-${last} of ${total}`}
-        </span>
+        <span data-testid="showing">{total === 0 ? "No results" : `Showing ${first}-${last} of ${total}`}</span>
         <div className="pager">
           <button
             type="button"

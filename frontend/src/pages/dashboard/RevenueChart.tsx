@@ -3,7 +3,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import type { MonthFigure } from "../../api/types";
 import { money, monthLong, monthShort, shortMoney } from "../../lib/format";
 
-function TooltipBox({ active, payload }: { active?: boolean; payload?: { payload: MonthFigure }[] }) {
+export function RevenueTooltip({ active, payload }: { active?: boolean; payload?: { payload: MonthFigure }[] }) {
   if (!active || !payload?.length) return null;
   const m = payload[0].payload;
   return (
@@ -41,7 +41,7 @@ export function RevenueChart({ months }: { months: MonthFigure[] }) {
             width={56}
             tick={{ fill: "#52707C", fontSize: 11, fontFamily: "JetBrains Mono" }}
           />
-          <Tooltip content={<TooltipBox />} cursor={{ stroke: "#CDD8DB" }} />
+          <Tooltip content={<RevenueTooltip />} cursor={{ stroke: "#CDD8DB" }} />
           <Area
             type="linear"
             dataKey="revenue_cents"

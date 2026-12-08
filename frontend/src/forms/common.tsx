@@ -1,8 +1,9 @@
-// Shared form pieces: a labelled field with its error, and server errors placed under the right field.
+// Shared form pieces: a labelled field with its error, the footer, and server errors placed under the right field.
 import type { ReactNode } from "react";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
 import { ApiError } from "../api/client";
+import { useRequestClose } from "../components/Dialog";
 
 export function Field({
   label,
@@ -40,6 +41,36 @@ export function Field({
         <span className="field-hint">{hint}</span>
       ) : null}
     </div>
+  );
+}
+
+/** The end of a form in a FormDialog: the form's own error, then Cancel and the submit button. */
+export function FormFooter({
+  error,
+  pending,
+  submitLabel,
+}: {
+  error: string | null;
+  pending: boolean;
+  submitLabel: string;
+}) {
+  const requestClose = useRequestClose();
+  return (
+    <>
+      {error ? (
+        <div className="form-error" role="alert" style={{ marginTop: 16 }}>
+          {error}
+        </div>
+      ) : null}
+      <div className="dialog-foot">
+        <button type="button" className="btn secondary" onClick={requestClose}>
+          Cancel
+        </button>
+        <button type="submit" className="btn primary" disabled={pending}>
+          {pending ? "Saving…" : submitLabel}
+        </button>
+      </div>
+    </>
   );
 }
 

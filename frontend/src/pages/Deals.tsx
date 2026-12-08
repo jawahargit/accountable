@@ -47,9 +47,30 @@ export function Deals() {
           ),
       },
       { id: "stage", header: "Stage", sortKey: "stage", cell: (d) => <StageBadge stage={d.stage} /> },
-      { id: "value", header: "Value", sortKey: "value", align: "right", className: () => "money", cell: (d) => money(d.value_cents) },
-      { id: "probability", header: "Probability", sortKey: "probability", align: "right", className: () => "money", cell: (d) => `${d.probability}%` },
-      { id: "expected", header: "Expected revenue", sortKey: "expected", align: "right", className: () => "money", cell: (d) => money(d.expected_cents) },
+      {
+        id: "value",
+        header: "Value",
+        sortKey: "value",
+        align: "right",
+        className: () => "money",
+        cell: (d) => money(d.value_cents),
+      },
+      {
+        id: "probability",
+        header: "Probability",
+        sortKey: "probability",
+        align: "right",
+        className: () => "money",
+        cell: (d) => `${d.probability}%`,
+      },
+      {
+        id: "expected",
+        header: "Expected revenue",
+        sortKey: "expected",
+        align: "right",
+        className: () => "money",
+        cell: (d) => money(d.expected_cents),
+      },
       {
         id: "close_date",
         header: "Close date",
@@ -82,7 +103,12 @@ export function Deals() {
         <SearchBox value={t.q} onSearch={t.setSearch} placeholder="Search deals" />
         <div className="segmented" role="group" aria-label="Filter by stage">
           {[{ key: "", name: "All" }, ...STAGES].map((s) => (
-            <button key={s.key} type="button" aria-pressed={t.filters.stage === s.key} onClick={() => t.setFilter("stage", s.key)}>
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={t.filters.stage === s.key}
+              onClick={() => t.setFilter("stage", s.key)}
+            >
               {s.name}
             </button>
           ))}
@@ -107,10 +133,20 @@ export function Deals() {
         onRowClick={(d) => navigate(`/deals/${d.id}`)}
         rowActions={(d) => (
           <>
-            <button type="button" className="icon-btn" aria-label={`Edit ${d.name}`} onClick={() => setForm({ deal: d })}>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`Edit ${d.name}`}
+              onClick={() => setForm({ deal: d })}
+            >
               <Pencil size={15} />
             </button>
-            <button type="button" className="icon-btn danger" aria-label={`Delete ${d.name}`} onClick={() => setDeleting(d.id)}>
+            <button
+              type="button"
+              className="icon-btn danger"
+              aria-label={`Delete ${d.name}`}
+              onClick={() => setDeleting(d.id)}
+            >
               <TrashIcon size={15} />
             </button>
           </>

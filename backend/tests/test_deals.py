@@ -35,7 +35,15 @@ def test_each_column_sorts_both_ways(client: TestClient) -> None:
     a, b = org(client, "A org"), org(client, "B org")
     ca, cb = contact(client, "Ann", organization_id=a["id"]), contact(client, "Bob", organization_id=b["id"])
     deal(client, a["id"], name="alpha", main_contact_id=ca["id"], stage="new", value_cents=100, close_date="2027-01-01")
-    deal(client, b["id"], name="Beta", main_contact_id=cb["id"], stage="negotiation", value_cents=900, close_date="2027-02-01")
+    deal(
+        client,
+        b["id"],
+        name="Beta",
+        main_contact_id=cb["id"],
+        stage="negotiation",
+        value_cents=900,
+        close_date="2027-02-01",
+    )
     for sort in ("name", "organization", "main_contact", "stage", "value", "probability", "expected", "close_date"):
         asc = [d["name"] for d in client.get("/api/deals", params={"sort": sort}).json()["items"]]
         desc = [d["name"] for d in client.get("/api/deals", params={"sort": sort, "order": "desc"}).json()["items"]]
@@ -55,7 +63,14 @@ def test_paging(client: TestClient) -> None:
 def test_field_rules(client: TestClient) -> None:
     o = org(client)
     base = {"name": "D", "organization_id": o["id"], "value_cents": 100, "close_date": "2027-01-01"}
-    for field, bad in (("name", ""), ("value_cents", -1), ("probability", -1), ("probability", 101), ("close_date", "soon"), ("stage", "maybe")):
+    for field, bad in (
+        ("name", ""),
+        ("value_cents", -1),
+        ("probability", -1),
+        ("probability", 101),
+        ("close_date", "soon"),
+        ("stage", "maybe"),
+    ):
         r = client.post("/api/deals", json={**base, field: bad})
         assert r.status_code == 422 and r.json()["field"] == field, (field, r.json())
     r = client.post("/api/deals", json={k: v for k, v in base.items() if k != "close_date"})
@@ -67,7 +82,9 @@ def test_field_rules(client: TestClient) -> None:
 def test_a_deal_needs_an_organization(client: TestClient) -> None:
     r = client.post("/api/deals", json={"name": "D", "value_cents": 1, "close_date": "2027-01-01"})
     assert r.status_code == 422 and r.json()["field"] == "organization_id"
-    r = client.post("/api/deals", json={"name": "D", "organization_id": 999, "value_cents": 1, "close_date": "2027-01-01"})
+    r = client.post(
+        "/api/deals", json={"name": "D", "organization_id": 999, "value_cents": 1, "close_date": "2027-01-01"}
+    )
     assert r.status_code == 422 and r.json()["field"] == "organization_id"
     d = deal(client, org(client)["id"])
     assert client.patch(f"/api/deals/{d['id']}", json={"organization_id": None}).status_code == 422
@@ -77,7 +94,16 @@ def test_main_contact_must_belong_to_the_organization(client: TestClient) -> Non
     acme, globex = org(client, "Acme"), org(client, "Globex")
     jane = contact(client, "Jane", organization_id=acme["id"])
     hank = contact(client, "Hank", organization_id=globex["id"])
-    r = client.post("/api/deals", json={"name": "D", "organization_id": acme["id"], "main_contact_id": hank["id"], "value_cents": 1, "close_date": "2027-01-01"})
+    r = client.post(
+        "/api/deals",
+        json={
+            "name": "D",
+            "organization_id": acme["id"],
+            "main_contact_id": hank["id"],
+            "value_cents": 1,
+            "close_date": "2027-01-01",
+        },
+    )
     assert r.status_code == 422 and r.json()["field"] == "main_contact_id"
     assert "doesn't belong" in r.json()["detail"]
     d = deal(client, acme["id"], main_contact_id=jane["id"])

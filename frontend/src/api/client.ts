@@ -5,6 +5,11 @@ export interface FieldError {
   message: string;
 }
 
+/** Whether the server said the record doesn't exist. */
+export function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
+
 export class ApiError extends Error {
   status: number;
   field: string | null;

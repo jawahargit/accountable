@@ -88,8 +88,7 @@ export function useDeleteImpact(kind: Kind, id: number | null) {
 export const usePipeline = () =>
   useQuery({ queryKey: keys.pipeline, queryFn: () => api.get<Pipeline>("/api/pipeline") });
 
-export const useSummary = () =>
-  useQuery({ queryKey: keys.summary, queryFn: () => api.get<Summary>("/api/summary") });
+export const useSummary = () => useQuery({ queryKey: keys.summary, queryFn: () => api.get<Summary>("/api/summary") });
 
 export const useDashboard = () =>
   useQuery({
@@ -100,7 +99,10 @@ export const useDashboard = () =>
 
 // Writes
 
-function useWrite<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, after?: (qc: QueryClient, vars: TVars) => void) {
+function useWrite<TVars, TResult>(
+  fn: (vars: TVars) => Promise<TResult>,
+  after?: (qc: QueryClient, vars: TVars) => void,
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
@@ -154,7 +156,11 @@ export function useMarkDone() {
       // Tick the box on any open timeline straight away; the server's answer follows.
       const timelines = qc.getQueriesData<Activity[]>({ predicate: (q) => q.queryKey[1] === "timeline" });
       for (const [key, entries] of timelines) {
-        if (entries) qc.setQueryData<Activity[]>(key, entries.map((a) => (a.id === id ? { ...a, done, follow_up_state: done ? null : a.follow_up_state } : a)));
+        if (entries)
+          qc.setQueryData<Activity[]>(
+            key,
+            entries.map((a) => (a.id === id ? { ...a, done, follow_up_state: done ? null : a.follow_up_state } : a)),
+          );
       }
       if (before && done) {
         const gone = before.follow_ups.find((f) => f.id === id);
@@ -176,7 +182,9 @@ export function useMarkDone() {
 }
 
 /** The board's figures recomputed from its cards, so they change the moment a card lands. */
-export function withFigures(columns: PipelineColumn[]): Pick<Pipeline, "columns" | "open_deals" | "open_value_cents" | "open_expected_cents"> {
+export function withFigures(
+  columns: PipelineColumn[],
+): Pick<Pipeline, "columns" | "open_deals" | "open_value_cents" | "open_expected_cents"> {
   const cols = columns.map((c) => ({
     ...c,
     count: c.cards.length,
@@ -230,7 +238,8 @@ export const useOrganizationOptions = () =>
 export const useOrganizationContacts = (orgId: number | null) =>
   useQuery({
     queryKey: ["contacts", "list", { organization_id: orgId, page_size: 100, sort: "name" }],
-    queryFn: () => api.get<Page<Contact>>(`/api/contacts${query({ organization_id: orgId, page_size: 100, sort: "name" })}`),
+    queryFn: () =>
+      api.get<Page<Contact>>(`/api/contacts${query({ organization_id: orgId, page_size: 100, sort: "name" })}`),
     enabled: orgId !== null,
   });
 

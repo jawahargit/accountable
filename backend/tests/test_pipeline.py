@@ -59,7 +59,9 @@ def test_a_move_lands_exactly_between_its_neighbours_and_stays(client: TestClien
     n1, n2 = deal(client, o["id"], name="n1"), deal(client, o["id"], name="n2")
     q1, q2, q3 = (deal(client, o["id"], name=f"q{i}", stage="qualified") for i in range(3))
     # Middle of another column
-    r = client.post(f"/api/deals/{n1['id']}/move", json={"stage": "qualified", "above_id": q1["id"], "below_id": q2["id"]})
+    r = client.post(
+        f"/api/deals/{n1['id']}/move", json={"stage": "qualified", "above_id": q1["id"], "below_id": q2["id"]}
+    )
     assert r.status_code == 200 and r.json()["stage"] == "qualified" and r.json()["probability"] == 20
     assert ids(client, "qualified") == [q1["id"], n1["id"], q2["id"], q3["id"]]
     # Top and bottom of a column
@@ -80,7 +82,10 @@ def test_many_moves_into_the_same_gap_renumber_the_column(client: TestClient) ->
     top, bottom = deal(client, o["id"], name="top"), deal(client, o["id"], name="bottom")
     movers = [deal(client, o["id"], name=f"m{i}", stage="qualified") for i in range(60)]
     for m in movers:  # each one goes straight under "top", halving the gap every time
-        r = client.post(f"/api/deals/{m['id']}/move", json={"stage": "new", "above_id": top["id"], "below_id": ids(client, "new")[1]})
+        r = client.post(
+            f"/api/deals/{m['id']}/move",
+            json={"stage": "new", "above_id": top["id"], "below_id": ids(client, "new")[1]},
+        )
         assert r.status_code == 200
     order = ids(client, "new")
     assert order[0] == top["id"] and order[-1] == bottom["id"]

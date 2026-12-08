@@ -47,7 +47,9 @@ def test_foreign_origin_is_refused(client: TestClient) -> None:
 
 def test_writes_must_be_json(client: TestClient) -> None:
     o = org(client)
-    r = client.post("/api/organizations", content="name=X", headers={"content-type": "application/x-www-form-urlencoded"})
+    r = client.post(
+        "/api/organizations", content="name=X", headers={"content-type": "application/x-www-form-urlencoded"}
+    )
     assert r.status_code == 415
     r = client.post("/api/organizations", content='{"name": "X"}', headers={"content-type": "text/plain"})
     assert r.status_code == 415
@@ -70,10 +72,21 @@ def test_unknown_fields_and_bad_values_are_refused_clearly(client: TestClient) -
     assert r.json()["field"] == "is_admin"
     assert "not allowed" in r.json()["detail"]
     o = org(client)
-    r = client.post("/api/deals", json={"name": "D", "organization_id": o["id"], "value_cents": -5, "close_date": "2027-01-01"})
+    r = client.post(
+        "/api/deals", json={"name": "D", "organization_id": o["id"], "value_cents": -5, "close_date": "2027-01-01"}
+    )
     assert r.status_code == 422
     assert r.json()["field"] == "value_cents"
-    r = client.post("/api/deals", json={"name": "D", "organization_id": o["id"], "value_cents": 5, "probability": 101, "close_date": "2027-01-01"})
+    r = client.post(
+        "/api/deals",
+        json={
+            "name": "D",
+            "organization_id": o["id"],
+            "value_cents": 5,
+            "probability": 101,
+            "close_date": "2027-01-01",
+        },
+    )
     assert r.status_code == 422 and r.json()["field"] == "probability"
     r = client.get("/api/organizations?sort=secret_column")
     assert r.status_code == 422
@@ -125,7 +138,15 @@ def test_server_error_gives_nothing_away(tmp_path: Path) -> None:
 
 
 def test_websites_must_be_http_or_https(client: TestClient) -> None:
-    for bad in ("javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "data:text/html,hi", "ftp://x.com", "vbscript:x", "example.com"):
+    for bad in (
+        "javascript:alert(1)",
+        "JaVaScRiPt:alert(1)",
+        " javascript:alert(1)",
+        "data:text/html,hi",
+        "ftp://x.com",
+        "vbscript:x",
+        "example.com",
+    ):
         r = client.post("/api/organizations", json={"name": f"Org {bad}", "website": bad})
         assert r.status_code == 422, bad
         assert r.json()["field"] == "website"
@@ -155,10 +176,10 @@ def test_search_text_matches_literally(client: TestClient) -> None:
 def test_every_route_depends_on_current_user(tmp_path: Path) -> None:
     app = create_app(make_settings(tmp_path / "t.db", test_mode=True))
 
-    def uses_current_user(dependant) -> bool:  # noqa: ANN001
+    def uses_current_user(dependant) -> bool:
         return any(d.call is current_user or uses_current_user(d) for d in dependant.dependencies)
 
-    def api_routes(routes) -> list[APIRoute]:  # noqa: ANN001
+    def api_routes(routes) -> list[APIRoute]:
         found = []
         for r in routes:
             if isinstance(r, APIRoute):
@@ -181,4 +202,4 @@ def test_dev_command_listens_on_this_computer_only() -> None:
     assert "--host 127.0.0.1" in dev
     assert "0.0.0.0" not in dev
     vite = (ROOT / "frontend" / "vite.config.ts").read_text()
-    assert "host: \"localhost\"" in vite or "host: 'localhost'" in vite
+    assert 'host: "localhost"' in vite or "host: 'localhost'" in vite

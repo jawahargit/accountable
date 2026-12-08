@@ -41,7 +41,13 @@ def test_every_figure_is_exact(client: TestClient) -> None:
 
 def test_follow_ups_overdue_oldest_first_then_upcoming_soonest_first(client: TestClient) -> None:
     c = contact(client)
-    for date, desc in (("2026-12-10", "up2"), ("2026-11-30", "od2"), ("2026-12-20", "too far"), ("2026-12-02", "up1"), ("2026-11-25", "od1")):
+    for date, desc in (
+        ("2026-12-10", "up2"),
+        ("2026-11-30", "od2"),
+        ("2026-12-20", "too far"),
+        ("2026-12-02", "up1"),
+        ("2026-11-25", "od1"),
+    ):
         activity(client, contact_id=c["id"], follow_up_date=date, description=desc)
     done = activity(client, contact_id=c["id"], follow_up_date="2026-11-20", description="done")
     client.patch(f"/api/activities/{done['id']}", json={"done": True})

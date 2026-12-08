@@ -33,6 +33,12 @@ const contactOptions = () =>
     .map((o) => o.textContent);
 
 describe("DealForm", () => {
+  it("starts with the cursor in the Name field", async () => {
+    api();
+    renderWith(<DealForm open onClose={() => undefined} />);
+    await waitFor(() => expect(screen.getByLabelText(/^Name/)).toHaveFocus());
+  });
+
   it("shows required-field and format errors", async () => {
     api();
     renderWith(<DealForm open onClose={() => undefined} />);
@@ -76,7 +82,11 @@ describe("DealForm", () => {
     let sent: unknown;
     api((body) => {
       sent = body;
-      return jsonError(422, "Ivy doesn't belong to this deal's organization. Choose one of its contacts.", "main_contact_id");
+      return jsonError(
+        422,
+        "Ivy doesn't belong to this deal's organization. Choose one of its contacts.",
+        "main_contact_id",
+      );
     });
     renderWith(<DealForm open onClose={() => undefined} />);
     await screen.findByRole("option", { name: "Globex" });
@@ -86,9 +96,20 @@ describe("DealForm", () => {
     await userEvent.selectOptions(screen.getByLabelText("Main contact"), "22");
     await userEvent.type(screen.getByLabelText(/Value/), "48,500.50");
     await userEvent.click(screen.getByRole("button", { name: "Add deal" }));
-    const error = await screen.findByText("Ivy doesn't belong to this deal's organization. Choose one of its contacts.");
+    const error = await screen.findByText(
+      "Ivy doesn't belong to this deal's organization. Choose one of its contacts.",
+    );
     expect(error).toHaveAttribute("id", "d-contact-error");
-    await waitFor(() => expect(sent).toMatchObject({ name: "Big deal", organization_id: 2, main_contact_id: 22, value_cents: 4_850_050, stage: "new", probability: 10 }));
+    await waitFor(() =>
+      expect(sent).toMatchObject({
+        name: "Big deal",
+        organization_id: 2,
+        main_contact_id: 22,
+        value_cents: 4_850_050,
+        stage: "new",
+        probability: 10,
+      }),
+    );
   });
 
   it("a new Won or Lost deal's close date starts at today and can't be in the future", async () => {
@@ -149,9 +170,21 @@ describe("DealForm when editing", () => {
       return {};
     });
     const deal = {
-      id: 5, name: "Kept", organization_id: 2, organization_name: "Globex", main_contact_id: 22, main_contact_name: "Ivy Globex",
-      stage: "proposal" as const, value_cents: 100_000, probability: 40, expected_cents: 40_000, close_date: "2027-01-10",
-      late: false, position: 1, created_at: "", updated_at: "",
+      id: 5,
+      name: "Kept",
+      organization_id: 2,
+      organization_name: "Globex",
+      main_contact_id: 22,
+      main_contact_name: "Ivy Globex",
+      stage: "proposal" as const,
+      value_cents: 100_000,
+      probability: 40,
+      expected_cents: 40_000,
+      close_date: "2027-01-10",
+      late: false,
+      position: 1,
+      created_at: "",
+      updated_at: "",
     };
     renderWith(<DealForm open deal={deal} onClose={() => undefined} />);
     await screen.findByRole("option", { name: "Ivy Globex" });

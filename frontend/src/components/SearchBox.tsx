@@ -15,12 +15,17 @@ export function SearchBox({
   delay?: number;
 }) {
   const [text, setText] = useState(value);
+  // Follow outside changes, such as "Clear search", while the user's typing stays in text.
+  const [outside, setOutside] = useState(value);
+  if (value !== outside) {
+    setOutside(value);
+    setText(value);
+  }
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(onSearch);
-  latest.current = onSearch;
-
-  // Follow outside changes, such as "Clear search".
-  useEffect(() => setText(value), [value]);
+  useEffect(() => {
+    latest.current = onSearch;
+  }, [onSearch]);
   useEffect(() => () => (timer.current ? clearTimeout(timer.current) : undefined), []);
 
   return (
