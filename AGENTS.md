@@ -29,6 +29,8 @@ Read only the current change's folder: the one named after the branch you're on.
 - A cyclomatic complexity of at most 15 per function (ESLint's `complexity`, ruff's C901)
 - `npm test`, with at least 80% unit test coverage on each side (lines, statements, functions and branches for the frontend)
 
+CI (`.github/workflows/ci.yml`) runs on every push to any branch: gitleaks first, then `npm run check`, with the Google Chrome on GitHub's runner. If it fails, it uploads the Playwright report. It uses no secrets.
+
 `npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Fix what a check finds; don't weaken a rule or skip a check without asking.
 
 ## Hooks
