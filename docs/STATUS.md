@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. The first start creates `data/accountable.db` and fills it with sample data. Your changes are kept in that file between restarts.
+`npm install` also installs the git pre-commit hook (lefthook). Open <http://localhost:5173>. The first start creates `data/accountable.db` and fills it with sample data. Your changes are kept in that file between restarts.
 
 | Command | What it does |
 |---|---|
@@ -38,6 +38,7 @@ Open <http://localhost:5173>. The first start creates `data/accountable.db` and 
   - Checked: the built app runs under the strict Content-Security-Policy with no console errors, both servers listen on loopback only, and screenshots at 1440 pixels were compared by eye with the mockup.
 - Harness: docs reorganized for future changes. `docs/spec.md` now describes the whole product as it stands, with the problem statement and the build's differences from the plan folded in. Each change has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`. `AGENTS.md` points to the spec first, and `docs/REVIEW.md` flags code the spec doesn't describe.
 - Harness: `docs/STANDARDS.md` written: ten coding standards for this repo.
+- Harness: hooks, listed in `AGENTS.md`: a lefthook pre-commit hook (format the staged files, then lint, types and gitleaks), a Claude Code Stop hook that runs `npm run check:quick` and sends a failure back once, and a Claude Code hook that blocks changes to `.env`. Tested: the pre-commit hook re-formatted and re-staged a badly formatted file, and stopped a lint error, a type error and a fake key; the Stop hook let a clean tree stop, blocked with the failure on a badly formatted file, and let the turn end when already continuing; the `.env` hook blocked Write, Edit and MultiEdit on `.env` and its variants (and a live Write in a session), and shell commands naming one, and allowed `.env.example`, other files and `process.env` in a command. Fixed while testing: lefthook now uses the `doublestar` glob matcher, so files directly in `backend/` (such as `backend/__init__.py`) are formatted and checked too; the `.env` hook no longer blocks commands that mention `process.env`.
 - Harness: `npm run check`, `npm run check:quick` and `npm run format`, listed in `AGENTS.md`. Fixing what the checks found:
   - Backend: ruff formatting; ty's type errors fixed (named text types in `schemas.py` in place of functions, `Industry` as a real `Literal` in `rules.py`, one `insert_id` helper for new rows, a `Month` type on the dashboard); `seed()` split into steps, with its sample data byte-for-byte the same as before.
   - Frontend: Prettier formatting; a shared `FormFooter` in place of four copies, and `RecordActions`, `DealMiniList` and `isNotFound` shared by the record pages; forms and record pages split below a complexity of 15; no refs written during render (`SearchBox`, `Board`); the deal card says it's a button; dialogs focus the field marked `data-autofocus` instead of using `autoFocus`.

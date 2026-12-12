@@ -31,4 +31,10 @@ Read only the current change's folder: the one named after the branch you're on.
 
 `npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Fix what a check finds; don't weaken a rule or skip a check without asking.
 
+## Hooks
+
+- **Before each commit** (lefthook, `lefthook.yml`, installed by `npm install`): formats the staged files, then runs ESLint, tsc, ruff check, ty and gitleaks on them. No tests, so it stays quick. Don't skip it with `--no-verify`.
+- **When Claude Code finishes a turn** (`.claude/hooks/check-on-stop.mjs`): runs `npm run check:quick` and sends any failure back to fix. It blocks once, then lets the turn end.
+- **Before Claude Code changes a file** (`.claude/hooks/protect-env.mjs`): refuses any change to `.env` and its variants, by a file tool or by a shell command that names one. `.env.example` is allowed.
+
 Update `docs/STATUS.md` when you finish a piece of work
